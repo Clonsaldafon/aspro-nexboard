@@ -2,6 +2,7 @@
 .env.*
 !.env.example
 .local/
+.edithere/
 .worktrees/
 .venv/
 __pycache__/
