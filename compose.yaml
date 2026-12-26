@@ -52,6 +52,14 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+  web:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      api: {condition: service_healthy}
 volumes:
   data:
   credentials:

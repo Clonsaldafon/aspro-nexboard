@@ -1,0 +1,14 @@
+:80 {
+    @backend path /api/* /health/* /mcp
+    handle @backend {
+        reverse_proxy api:8000 {
+            header_up X-Real-IP {remote_host}
+            flush_interval -1
+        }
+    }
+    handle {
+        root * /srv
+        try_files {path} /index.html
+        file_server
+    }
+}
