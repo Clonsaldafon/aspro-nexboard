@@ -30,7 +30,7 @@ async def search(
     if term:
         if "\0" in term:
             raise invalid()
-        match = re.fullmatch(r"NX-(\d{1,18})", term, re.I)
+        match = re.fullmatch(r"NX-(\d{1,18})", term, re.IGNORECASE)
         params["number"] = int(match[1]) if match else -1
         params["term"] = "%" + re.sub(r"([!%_])", r"!\1", term) + "%"
         filters.append("""(t.number=:number OR t.title ILIKE :term ESCAPE '!'

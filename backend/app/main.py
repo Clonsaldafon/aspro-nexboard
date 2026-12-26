@@ -70,8 +70,11 @@ async def protect(request: Request, call_next):
         response = await call_next(request)
     except Problem as exc:
         response = await error(request, exc)
-    except Exception as exc:
-        logging.error("%s %s", request.state.request_id, type(exc).__name__)
+    # Last HTTP boundary: don't log exception contents (may include request data).
+    except Exception as exc:  # noqa: BLE001
+        logging.getLogger("uvicorn.error").error(
+            "%s %s", request.state.request_id, type(exc).__name__
+        )
         response = await error(request, Problem(500, "internal", "Ошибка сервера"))
     response.headers["Cache-Control"] = "no-store"
     logging.getLogger("uvicorn.error").info(

@@ -30,15 +30,15 @@ async def snapshot(q: Queries, board: UUID):
     """,
         b=board,
     ):
-        placement = dict(
-            id=row["pid"],
-            board_id=board,
-            column_id=row["column_id"],
-            task_id=row["id"],
-            position=row["position"],
-        )
+        placement = {
+            "id": row["pid"],
+            "board_id": board,
+            "column_id": row["column_id"],
+            "task_id": row["id"],
+            "position": row["position"],
+        }
         by_id[row["column_id"]]["cards"].append(
-            dict(task=summary(row), placement=placement)
+            {"task": summary(row), "placement": placement}
         )
     return dict(info, columns=list(by_id.values()))
 
