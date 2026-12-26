@@ -37,18 +37,18 @@ async def stream(user: UUID, secret: str, session_hash: str):
             try:
                 signal = await asyncio.wait_for(queue.get(), timeout=15)
             except TimeoutError:
-                try:
-                    async with sessions() as db:
-                        await identify(db, secret)
-                except Problem:
-                    yield "event: reset\ndata: {}\n\n"
-                    return
-                yield ": heartbeat\n\n"
-                continue
+                signal = None
             if signal == "close":
                 yield "event: reset\ndata: {}\n\n"
                 return
-            yield f"event: {signal}\ndata: {{}}\n\n"
+            # Validate before every delivery, including on a continuously busy stream.
+            try:
+                async with sessions() as db:
+                    await identify(db, secret)
+            except Problem:
+                yield "event: reset\ndata: {}\n\n"
+                return
+            yield f"event: {signal}\ndata: {{}}\n\n" if signal else ": heartbeat\n\n"
     finally:
         del listeners[user][queue]
         if not listeners[user]:

@@ -1,9 +1,24 @@
 import os
 import secrets
+from pathlib import Path
 from uuid import uuid4
 
 import httpx
+import psycopg
 import pytest
+
+
+@pytest.fixture
+def db():
+    with psycopg.connect(
+        host="db",
+        dbname=os.environ["POSTGRES_DB"],
+        user=os.environ["POSTGRES_USER"],
+        password=os.getenv("POSTGRES_PASSWORD")
+        or Path("/run/nexboard/password").read_text().strip(),
+    ) as conn:
+        yield conn
+        conn.rollback()
 
 
 def client():
