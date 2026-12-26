@@ -1,0 +1,101 @@
+from alembic.config import Config
+from alembic.script import ScriptDirectory
+from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from uuid import uuid4
+from time import monotonic
+import logging
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from app.api import auth
+from app.db.config import settings
+from app.db.session import engine
+from app.services.errors import Problem, forbidden, invalid
+
+head = ScriptDirectory.from_config(Config("alembic.ini")).get_current_head()
+app = FastAPI(
+    title="NEXBOARD",
+    docs_url="/api/docs",
+    openapi_url="/api/openapi.json",
+    redoc_url=None,
+)
+app.include_router(auth.router, prefix="/api/v1")
+
+
+@app.exception_handler(Problem)
+async def error(request: Request, exc: Problem):
+    return JSONResponse(
+        {
+            "error": {
+                "code": exc.code,
+                "message": exc.message,
+                "request_id": request.state.request_id,
+            }
+        },
+        status_code=exc.status,
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation(request: Request, exc: RequestValidationError):
+    return await error(request, invalid())
+
+
+@app.middleware("http")
+async def protect(request: Request, call_next):
+    start = monotonic()
+    request.state.request_id = str(uuid4())
+    headers = request.headers
+    try:
+        if request.url.path.startswith("/api/v1/"):
+            if "authorization" in headers:
+                raise Problem(401, "unauthorized", "Ошибка авторизации")
+            if request.method not in {"GET", "HEAD"}:
+                if (
+                    headers.get("origin") != settings.public_origin
+                    or headers.get("x-nexboard") != "1"
+                ):
+                    raise forbidden()
+                if (
+                    headers.get("content-length", "0") != "0"
+                    or "transfer-encoding" in headers
+                ) and headers.get("content-type", "").split(";")[
+                    0
+                ] != "application/json":
+                    raise invalid()
+        response = await call_next(request)
+    except Problem as exc:
+        response = await error(request, exc)
+    except Exception as exc:
+        logging.error("%s %s", request.state.request_id, type(exc).__name__)
+        response = await error(request, Problem(500, "internal", "Ошибка сервера"))
+    response.headers["Cache-Control"] = "no-store"
+    logging.getLogger("uvicorn.error").info(
+        "%s %s %s %.1fms",
+        request.state.request_id,
+        getattr(request.scope.get("route"), "path", "-"),
+        response.status_code,
+        (monotonic() - start) * 1000,
+    )
+    return response
+
+
+@app.get("/health/live")
+async def live():
+    return {"ok": True}
+
+
+@app.get("/health/ready")
+async def ready(response: Response):
+    try:
+        async with engine.connect() as conn:
+            ok = (
+                await conn.scalar(text("select version_num from alembic_version"))
+                == head
+            )
+    except SQLAlchemyError:
+        ok = False
+    if not ok:
+        response.status_code = 503
+    return {"ok": ok}

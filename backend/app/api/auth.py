@@ -1,0 +1,42 @@
+from fastapi import APIRouter, Depends, Response
+from pydantic import Field, SecretStr
+
+from app.api.common import Actor, Db, Email, Secret, User, cookie, secure, throttle
+from app.services import auth
+
+router = APIRouter()
+
+
+class Credentials(Email):
+    password: SecretStr = Field(min_length=8, max_length=256)
+
+
+async def enter(data: Credentials, db: Db, response: Response, *, register: bool):
+    user, secret = await auth.authenticate(
+        db, data.email, data.password.get_secret_value(), register
+    )
+    response.set_cookie(
+        cookie, secret, max_age=604800, httponly=True, secure=secure, samesite="lax"
+    )
+    return user
+
+
+@router.post("/auth/register", status_code=201, dependencies=[Depends(throttle)])
+async def register(data: Credentials, db: Db, response: Response) -> User:
+    return await enter(data, db, response, register=True)
+
+
+@router.post("/auth/login", dependencies=[Depends(throttle)])
+async def login(data: Credentials, db: Db, response: Response) -> User:
+    return await enter(data, db, response, register=False)
+
+
+@router.post("/auth/logout", status_code=204)
+async def logout(db: Db, actor: Actor, secret: Secret, response: Response):
+    await auth.logout(db, actor.id, secret)
+    response.delete_cookie(cookie, secure=secure, httponly=True)
+
+
+@router.get("/me")
+async def me(actor: Actor) -> User:
+    return actor
