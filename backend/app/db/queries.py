@@ -43,6 +43,7 @@ class Queries:
         row = await self.one(
             f"""
             SELECT b.id,b.name,b.layout_version,
+                EXISTS (SELECT 1 FROM board_members WHERE board_id=b.id) AS is_shared,
                 CASE WHEN b.owner_id=:actor THEN 'owner' ELSE 'member' END AS role
             FROM boards b WHERE b.id=:b AND {BOARD_ACCESS}
         """,

@@ -8,6 +8,7 @@ from app.services.errors import Problem, missing
 async def list_boards(q: Queries):
     return await q.rows(f"""
         SELECT b.id,b.name,b.layout_version,
+               EXISTS (SELECT 1 FROM board_members WHERE board_id=b.id) AS is_shared,
                CASE WHEN b.owner_id=:actor THEN 'owner' ELSE 'member' END AS role
         FROM boards b WHERE {BOARD_ACCESS} ORDER BY b.created_at,b.id
     """)
@@ -17,14 +18,17 @@ async def snapshot(q: Queries, board: UUID):
     info = await q.board(board)
     columns = await q.rows(
         """
-        SELECT id,name,position FROM board_columns WHERE board_id=:b ORDER BY position
+        SELECT id,name,position,color_index FROM board_columns WHERE board_id=:b ORDER BY position
     """,
         b=board,
     )
     by_id = {col["id"]: dict(col, cards=[]) for col in columns}
     for row in await q.rows(
-        """
-        SELECT p.id AS pid,p.column_id,p.position,t.id,t.title,t.number,t.priority,t.due_date,t.version
+        f"""
+        SELECT p.id AS pid,p.column_id,p.position,t.id,t.title,t.number,t.priority,t.due_date,t.version,
+               (SELECT count(*) FROM task_placements other
+                JOIN boards b ON b.id=other.board_id
+                WHERE other.task_id=t.id AND {BOARD_ACCESS}) AS visible_board_count
         FROM task_placements p JOIN tasks t ON t.id=p.task_id
         WHERE p.board_id=:b ORDER BY p.column_id,p.position
     """,
@@ -38,7 +42,11 @@ async def snapshot(q: Queries, board: UUID):
             "position": row["position"],
         }
         by_id[row["column_id"]]["cards"].append(
-            {"task": summary(row), "placement": placement}
+            {
+                "task": summary(row),
+                "placement": placement,
+                "visible_board_count": row["visible_board_count"],
+            }
         )
     return dict(info, columns=list(by_id.values()))
 
@@ -52,8 +60,8 @@ async def create(q: Queries, name: str):
     )["id"]
     await q.execute(
         """
-        INSERT INTO board_columns(board_id,name,position)
-        VALUES (:b,'К выполнению',0),(:b,'В работе',1),(:b,'Готово',2)
+        INSERT INTO board_columns(board_id,name,position,color_index)
+        VALUES (:b,'К выполнению',0,0),(:b,'В работе',1,1),(:b,'Готово',2,2)
     """,
         b=board,
     )
@@ -107,7 +115,13 @@ async def column(
         ids.remove(column_id)
     elif column_id is None:
         await q.execute(
-            "INSERT INTO board_columns(board_id,name,position) VALUES (:b,:name,:pos)",
+            """
+            INSERT INTO board_columns(board_id,name,position,color_index)
+            SELECT :b,:name,:pos,palette.color
+            FROM generate_series(0,3) AS palette(color)
+            LEFT JOIN board_columns c ON c.board_id=:b AND c.color_index=palette.color
+            GROUP BY palette.color ORDER BY count(c.id),palette.color LIMIT 1
+            """,
             b=board,
             name=changes["name"],
             pos=len(ids),
@@ -142,8 +156,12 @@ async def members(q: Queries, board: UUID):
     await q.board(board)
     return await q.rows(
         """
-        SELECT owner_id AS id,'owner' AS role FROM boards WHERE id=:b
-        UNION ALL SELECT user_id,'member' FROM board_members WHERE board_id=:b
+        SELECT u.id, u.email_normalized AS email, membership.role
+        FROM (
+            SELECT owner_id AS id,'owner' AS role FROM boards WHERE id=:b
+            UNION ALL SELECT user_id,'member' FROM board_members WHERE board_id=:b
+        ) membership JOIN users u ON u.id=membership.id
+        ORDER BY membership.role DESC, u.email_normalized
     """,
         b=board,
     )
@@ -163,7 +181,7 @@ async def invite(q: Queries, board: UUID, email: str):
     if not rows:
         raise Problem(422, "invite_failed", "Проверьте почту и список участников")
     await q.notify_board(board)
-    return rows[0]
+    return {**rows[0], "email": email}
 
 
 async def revoke(q: Queries, board: UUID, user: UUID):

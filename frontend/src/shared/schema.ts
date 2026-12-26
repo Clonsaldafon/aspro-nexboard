@@ -320,6 +320,8 @@ export interface components {
              * @enum {string}
              */
             role: "owner" | "member";
+            /** Is Shared */
+            is_shared: boolean;
             /** Layout Version */
             layout_version: number;
         };
@@ -337,6 +339,8 @@ export interface components {
              * @enum {string}
              */
             role: "owner" | "member";
+            /** Is Shared */
+            is_shared: boolean;
             /** Layout Version */
             layout_version: number;
             /** Columns */
@@ -346,6 +350,8 @@ export interface components {
         Card: {
             placement: components["schemas"]["Placement"];
             task: components["schemas"]["TaskSummary"];
+            /** Visible Board Count */
+            visible_board_count: number;
         };
         /** Column */
         Column: {
@@ -358,6 +364,8 @@ export interface components {
             name: string;
             /** Position */
             position: number;
+            /** Color Index */
+            color_index: number;
             /** Cards */
             cards: components["schemas"]["Card"][];
         };
@@ -437,6 +445,8 @@ export interface components {
              * @enum {string}
              */
             role: "owner" | "member";
+            /** Email */
+            email: string;
         };
         /** Move */
         Move: {

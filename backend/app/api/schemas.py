@@ -32,6 +32,7 @@ class ColumnPatch(Input):
 class Member(BaseModel):
     id: UUID
     role: Role
+    email: str
 
 
 class Placement(BaseModel):
@@ -69,12 +70,14 @@ class TaskDetail(TaskSummary):
 class Card(BaseModel):
     placement: Placement
     task: TaskSummary
+    visible_board_count: int
 
 
 class Column(BaseModel):
     id: UUID
     name: str
     position: int
+    color_index: int
     cards: list[Card]
 
 
@@ -82,6 +85,7 @@ class Board(BaseModel):
     id: UUID
     name: str
     role: Role
+    is_shared: bool
     layout_version: int
 
 
