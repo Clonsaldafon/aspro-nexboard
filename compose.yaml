@@ -1,0 +1,57 @@
+x-env: &env
+  POSTGRES_DB: ${POSTGRES_DB:-nexboard}
+  POSTGRES_USER: ${POSTGRES_USER:-nexboard}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+  APP_ENV: ${APP_ENV:-local}
+  PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:3000}
+
+x-python: &python
+  build: ./backend
+  environment: *env
+  volumes:
+    - credentials:/run/nexboard:ro
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment: *env
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        if [ -z "$$POSTGRES_PASSWORD" ]; then
+          test "$$APP_ENV" = local
+          file=/run/nexboard/password
+          if [ ! -s "$$file" ]; then
+            head -c 36 /dev/urandom | base64 > "$$file"
+            chown 10001 "$$file"
+            chmod 400 "$$file"
+          fi
+          export POSTGRES_PASSWORD="$$(cat "$$file")"
+        fi
+        exec docker-entrypoint.sh postgres -c log_min_error_statement=panic
+    volumes:
+      - data:/var/lib/postgresql/data
+      - credentials:/run/nexboard
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  migrate:
+    <<: *python
+    command: alembic upgrade head
+    depends_on:
+      db: {condition: service_healthy}
+  api:
+    <<: *python
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  data:
+  credentials:
