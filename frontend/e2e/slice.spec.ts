@@ -2,11 +2,11 @@ import { expect, test, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-async function register(page: Page) {
+async function register(page: Page, password = randomUUID()) {
   const email = `${randomUUID()}@example.org`
   await page.goto('/register')
   await page.getByLabel('Почта', { exact: true }).fill(email)
-  await page.getByLabel('Пароль', { exact: true }).fill(randomUUID())
+  await page.getByLabel('Пароль', { exact: true }).fill(password)
   await button(page, 'Зарегистрироваться').click()
   await expect(page).toHaveURL(/\/inbox$/)
   return email
@@ -75,7 +75,8 @@ test('Одна задача на двух досках', async ({ page }) => {
 })
 
 test('Две сессии, перетаскивание, телефон и отзыв доступа', async ({ page, browser }) => {
-  const member = await browser.newPage({ viewport: { width: 360, height: 768 }, hasTouch: true })
+  const context = await browser.newContext({ viewport: { width: 360, height: 768 }, hasTouch: true })
+  const member = await context.newPage()
   const email = await register(member)
   await register(page)
   await createBoard(page, 'Личная')
@@ -121,12 +122,22 @@ test('Две сессии, перетаскивание, телефон и от�
   await expect(member.getByLabel('Название задачи', { exact: true })).toHaveValue(title)
   await expect(button(member, 'Добавить на доску')).toHaveCount(0)
   expect(await member.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  const personal = await member.context().newPage()
+  await personal.goto(new URL('/inbox', member.url()).href)
+  const quick = personal.getByPlaceholder('Введите название задачи')
+  await quick.fill('Личная задача')
+  await quick.press('Enter')
+  await personal.getByText('Личная задача').click()
+  await personal.getByLabel('Описание').fill('Личный черновик')
+  const reset = personal.waitForResponse((r) => r.url().endsWith('/api/v1/me'))
   await button(page, 'Доступ').click()
   page.once('dialog', (d) => d.accept())
   await button(page, 'Закрыть доступ').click()
   await expect(member.getByText('Доска недоступна')).toBeAttached({ timeout: 2000 })
   await expect(member.getByText(title)).toHaveCount(0)
-  await member.close()
+  await reset
+  await expect(personal.getByLabel('Описание')).toHaveValue('Личный черновик')
+  await context.close()
 })
 
 test('Конкурентное добавление не подменяет выбранную доску', async ({ page }) => {
@@ -150,4 +161,36 @@ test('Конкурентное добавление не подменяет вы
   await expect(second.getByLabel('Колонка: Общая')).toBeVisible()
   await expect(button(page, 'Добавить')).toBeDisabled({ timeout: 2000 })
   await expect(select).toHaveValue('')
+})
+
+test('Повторный вход, клавиатура и устаревшее меню перемещения', async ({ page }) => {
+  const password = randomUUID()
+  const email = await register(page, password)
+  await createBoard(page, 'Разработка')
+  await button(page, 'Добавить задачу: К выполнению').click()
+  const title = 'Проверить сборку'
+  const input = page.getByPlaceholder('Введите название задачи')
+  await input.fill(title)
+  await input.press('Enter')
+  await expect(page.getByText(title)).toBeVisible()
+  await button(page, 'Профиль').click()
+  await button(page, 'Выйти').click()
+  await page.getByLabel('Почта', { exact: true }).fill(email.toUpperCase())
+  await page.getByLabel('Пароль', { exact: true }).fill(password)
+  await button(page, 'Войти').click()
+  await page.getByRole('link', { name: 'Разработка' }).click()
+  const other = await page.context().newPage()
+  await other.goto(page.url())
+  await other.getByRole('button', { name: /Действия NX/ }).focus()
+  await other.getByRole('button', { name: /Действия NX/ }).click()
+  await button(other, 'Переместить').click()
+  const card = page.getByRole('button', { name: new RegExp(title) })
+  await card.focus()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Space')
+  await expect(page.locator('section').nth(1).getByText(title)).toBeVisible()
+  await expect(button(other, 'Переместить в конец колонки')).toBeDisabled({ timeout: 2000 })
+  await page.reload()
+  await expect(page.locator('section').nth(1).getByText(title)).toBeVisible()
 })
