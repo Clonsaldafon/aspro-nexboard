@@ -1,4 +1,14 @@
-from app.api.common import Actor, Db, Email, Secret, User, cookie, secure, throttle
+from app.api.common import (
+    Actor,
+    Db,
+    Email,
+    PublicActor,
+    Secret,
+    User,
+    cookie,
+    secure,
+    throttle,
+)
 from app.realtime import events
 from app.services import auth
 from fastapi import APIRouter, Depends, Response
@@ -41,7 +51,7 @@ async def logout(db: Db, actor: Actor, secret: Secret, response: Response):
 
 
 @router.get("/me")
-async def me(actor: Actor) -> User:
+async def me(actor: PublicActor) -> User:
     return actor
 
 

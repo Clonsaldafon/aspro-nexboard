@@ -2,7 +2,8 @@ from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
 
-from app.api.common import Input, Store, Version
+from app.api.common import Input, Version
+from app.api.common import PublicStore as Store
 from app.api.schemas import Placement, Priority, TaskDetail, TaskSummary
 from app.services import placements, tasks
 from fastapi import APIRouter, Query

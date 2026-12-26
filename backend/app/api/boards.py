@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from app.api.common import Email, Store, Version, throttle
+from app.api.common import Email, PublicStore, Store, Version, throttle
 from app.api.schemas import Board, BoardSnapshot, ColumnPatch, Member, Named
 from app.services import boards
 from fastapi import APIRouter, Depends
@@ -9,7 +9,7 @@ router = APIRouter(prefix="/boards")
 
 
 @router.get("")
-async def index(q: Store) -> list[Board]:
+async def index(q: PublicStore) -> list[Board]:
     return await boards.list_boards(q)
 
 
@@ -19,7 +19,7 @@ async def create(q: Store, data: Named) -> BoardSnapshot:
 
 
 @router.get("/{b}")
-async def snapshot(q: Store, b: UUID) -> BoardSnapshot:
+async def snapshot(q: PublicStore, b: UUID) -> BoardSnapshot:
     return await boards.snapshot(q, b)
 
 

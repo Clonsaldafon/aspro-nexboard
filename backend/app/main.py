@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from app.api import auth, boards, tasks
+from app.api import auth, boards, tasks, tokens
 from app.db.config import settings
 from app.db.session import engine
 from app.services.errors import Problem, forbidden, invalid
@@ -17,6 +17,12 @@ from sqlalchemy.exc import SQLAlchemyError
 head = ScriptDirectory.from_config(Config("alembic.ini")).get_current_head()
 app = FastAPI(
     title="NEXBOARD",
+    description="""Для внешнего клиента: создайте личный токен в разделе «ИИ-агенты».
+В Authorize вставьте значение токена без слова Bearer. Доступны /me, чтение досок,
+задачи и размещения. Остальные операции требуют cookie-сессии; для записи также
+точный Origin и X-Nexboard: 1. Версии раскладки и задачи независимы.
+Для If-Match используйте номер в двойных кавычках, например `"7"`.
+При 409 перечитайте объект. Недоступные объекты возвращают 404.""",
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",
     redoc_url=None,
@@ -24,6 +30,7 @@ app = FastAPI(
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(boards.router, prefix="/api/v1")
 app.include_router(tasks.router, prefix="/api/v1")
+app.include_router(tokens.router, prefix="/api/v1")
 
 
 @app.exception_handler(Problem)
@@ -52,10 +59,21 @@ async def protect(request: Request, call_next):
     headers = request.headers
     try:
         if request.url.path.startswith("/api/v1/"):
-            if "authorization" in headers:
+            bearer = "authorization" in headers
+            if bearer and request.url.path.rstrip("/") in {
+                "/api/v1/auth/login",
+                "/api/v1/auth/register",
+            }:
                 raise Problem(401, "unauthorized", "Ошибка авторизации")
+            allowed = (
+                {"scope", "q", "board_id", "limit", "offset"}
+                if request.method == "GET" and request.url.path == "/api/v1/tasks"
+                else set()
+            )
+            if set(request.query_params) - allowed:
+                raise invalid()
             if request.method not in {"GET", "HEAD"}:
-                if (
+                if not bearer and (
                     headers.get("origin") != settings.public_origin
                     or headers.get("x-nexboard") != "1"
                 ):
@@ -77,6 +95,8 @@ async def protect(request: Request, call_next):
         )
         response = await error(request, Problem(500, "internal", "Ошибка сервера"))
     response.headers["Cache-Control"] = "no-store"
+    if response.status_code == 401 and "authorization" in headers:
+        response.headers["WWW-Authenticate"] = "Bearer"
     logging.getLogger("uvicorn.error").info(
         "%s %s %s %.1fms",
         request.state.request_id,
