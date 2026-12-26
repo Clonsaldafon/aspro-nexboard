@@ -1,8 +1,7 @@
-from fastapi import APIRouter, Depends, Response
-from pydantic import Field, SecretStr
-
 from app.api.common import Actor, Db, Email, Secret, User, cookie, secure, throttle
 from app.services import auth
+from fastapi import APIRouter, Depends, Response
+from pydantic import Field, SecretStr
 
 router = APIRouter()
 

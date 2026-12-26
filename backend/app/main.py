@@ -1,17 +1,18 @@
+import logging
+from time import monotonic
+from uuid import uuid4
+
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from fastapi import FastAPI, Request, Response
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-from uuid import uuid4
-from time import monotonic
-import logging
-from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
-from app.api import auth
+from app.api import auth, boards
 from app.db.config import settings
 from app.db.session import engine
 from app.services.errors import Problem, forbidden, invalid
+from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 head = ScriptDirectory.from_config(Config("alembic.ini")).get_current_head()
 app = FastAPI(
@@ -21,6 +22,7 @@ app = FastAPI(
     redoc_url=None,
 )
 app.include_router(auth.router, prefix="/api/v1")
+app.include_router(boards.router, prefix="/api/v1")
 
 
 @app.exception_handler(Problem)

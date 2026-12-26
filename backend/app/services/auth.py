@@ -3,11 +3,10 @@ import hashlib
 import secrets
 from uuid import UUID
 
+from app.services.errors import Problem
 from pwdlib import PasswordHash
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.services.errors import Problem
 
 passwords = PasswordHash.recommended()
 dummy = passwords.hash(secrets.token_urlsafe())
