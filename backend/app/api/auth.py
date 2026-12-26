@@ -1,6 +1,8 @@
 from app.api.common import Actor, Db, Email, Secret, User, cookie, secure, throttle
+from app.realtime import events
 from app.services import auth
 from fastapi import APIRouter, Depends, Response
+from fastapi.responses import StreamingResponse
 from pydantic import Field, SecretStr
 
 router = APIRouter()
@@ -33,9 +35,19 @@ async def login(data: Credentials, db: Db, response: Response) -> User:
 @router.post("/auth/logout", status_code=204)
 async def logout(db: Db, actor: Actor, secret: Secret, response: Response):
     await auth.logout(db, actor.id, secret)
+    db.info["logout"] = auth.digest(secret)
+    events.notify(db, actor.id)
     response.delete_cookie(cookie, secure=secure, httponly=True)
 
 
 @router.get("/me")
 async def me(actor: Actor) -> User:
     return actor
+
+
+@router.get("/events", response_class=StreamingResponse)
+async def subscribe(actor: Actor, secret: Secret):
+    return StreamingResponse(
+        events.stream(actor.id, secret, auth.digest(secret)),
+        media_type="text/event-stream",
+    )

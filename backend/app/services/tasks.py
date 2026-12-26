@@ -2,6 +2,7 @@ import re
 from uuid import UUID
 
 from app.db.queries import BOARD_ACCESS, TASK_ACCESS, Queries, summary
+from app.realtime.events import notify
 from app.services import placements
 from app.services.errors import forbidden, invalid, stale
 
@@ -83,6 +84,7 @@ async def create(q: Queries, fields: dict, target: dict | None):
     )
     if target:
         await placements.add_new(q, row["id"], board, column)
+    notify(q.db, q.actor)
     return await detail(q, row["id"])
 
 
@@ -110,6 +112,15 @@ async def update(q: Queries, task: UUID, version: int, changes: dict):
     if not rows:
         await detail(q, task)
         raise stale()
+    for row in await q.rows(
+        """
+        SELECT owner_id AS id FROM tasks WHERE id=:t
+        UNION SELECT b.owner_id FROM task_placements p JOIN boards b ON b.id=p.board_id WHERE p.task_id=:t
+        UNION SELECT m.user_id FROM task_placements p JOIN board_members m ON m.board_id=p.board_id WHERE p.task_id=:t
+    """,
+        t=task,
+    ):
+        notify(q.db, row["id"])
     return await detail(q, task)
 
 
@@ -148,5 +159,6 @@ async def remove(q: Queries, task: UUID, version: int):
             await placements.compact(q, location["column_id"])
             await q.bump(location["board_id"])
         await point.commit()
+        notify(q.db, q.actor)
         return
     raise stale()

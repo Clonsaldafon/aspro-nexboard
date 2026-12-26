@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from app.db.queries import BOARD_ACCESS, Queries, summary
+from app.realtime.events import notify
 from app.services.errors import Problem, missing
 
 
@@ -56,12 +57,22 @@ async def create(q: Queries, name: str):
     """,
         b=board,
     )
+    notify(q.db, q.actor)
     return await snapshot(q, board)
 
 
 async def change(q: Queries, board: UUID, version: int, name: str | None):
     await q.board(board, lock=True, owner=True, version=version)
     if name is None:
+        await q.notify_board(board)
+        for row in await q.rows(
+            """
+            SELECT DISTINCT t.owner_id FROM task_placements p JOIN tasks t ON t.id=p.task_id
+            WHERE p.board_id=:b
+        """,
+            b=board,
+        ):
+            notify(q.db, row["owner_id"])
         await q.execute("DELETE FROM boards WHERE id=:b", b=board)
         return
     await q.execute("UPDATE boards SET name=:name WHERE id=:b", b=board, name=name)
@@ -151,6 +162,7 @@ async def invite(q: Queries, board: UUID, email: str):
     )
     if not rows:
         raise Problem(422, "invite_failed", "Проверьте почту и список участников")
+    await q.notify_board(board)
     return rows[0]
 
 
@@ -161,3 +173,5 @@ async def revoke(q: Queries, board: UUID, user: UUID):
         b=board,
         u=user,
     )
+    await q.notify_board(board)
+    notify(q.db, user, "reset")

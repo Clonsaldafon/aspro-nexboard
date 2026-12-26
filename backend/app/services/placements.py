@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from app.db.queries import TASK_ACCESS, Queries
+from app.realtime.events import notify
 from app.services.errors import Problem, forbidden, missing, stale
 
 
@@ -84,6 +85,8 @@ async def arrange(
         ).first():
             raise Problem(409, "already_placed", "Задача уже на этой доске")
     if not column:
+        owner = await q.one("SELECT owner_id FROM tasks WHERE id=:t", t=old["task_id"])
+        notify(q.db, owner["owner_id"])
         await q.execute("DELETE FROM task_placements WHERE id=:p", p=placement)
         await compact(q, old["column_id"])
         await q.bump(board)

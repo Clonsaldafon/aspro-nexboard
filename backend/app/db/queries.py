@@ -1,5 +1,6 @@
 from uuid import UUID
 
+from app.realtime.events import notify
 from app.services.errors import forbidden, missing, stale
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -53,7 +54,18 @@ class Queries:
             raise stale()
         return row
 
+    async def notify_board(self, board: UUID):
+        for row in await self.rows(
+            """
+            SELECT owner_id AS id FROM boards WHERE id=:b
+            UNION SELECT user_id FROM board_members WHERE board_id=:b
+        """,
+            b=board,
+        ):
+            notify(self.db, row["id"])
+
     async def bump(self, board: UUID):
+        await self.notify_board(board)
         return (
             await self.execute(
                 """

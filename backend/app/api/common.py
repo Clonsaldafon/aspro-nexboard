@@ -6,6 +6,7 @@ from uuid import UUID
 from app.db.config import settings
 from app.db.queries import Queries
 from app.db.session import sessions
+from app.realtime.events import publish
 from app.services import auth
 from app.services.errors import Problem
 from fastapi import Depends, Header, Request
@@ -53,6 +54,7 @@ async def transaction(request: Request):
                 text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
             )
         yield db
+    publish(db)
 
 
 Db = Annotated[AsyncSession, Depends(transaction, scope="function")]
