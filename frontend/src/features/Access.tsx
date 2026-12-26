@@ -9,11 +9,11 @@ export function Access({ board, close }: { board: Board; close: () => void }) {
   const owner = board.role === 'owner'
   const user = useUser()
   const [email, set] = useState('')
-  const [code, added] = useState('')
+  const [invited, added] = useState('')
   const invite = useAction(
     () => api<Models['Member']>(path, 'POST', { email }),
     (m) => {
-      added(m.id.slice(0, 8))
+      added(m.email)
       set('')
     },
   )
@@ -50,7 +50,7 @@ export function Access({ board, close }: { board: Board; close: () => void }) {
             </button>
           </div>
           <p role="status">
-            {code ? `Доступ открыт: ${code}` : 'Доступ откроется сразу. Письмо не отправляется.'}
+            {invited ? `Доступ открыт: ${invited}` : 'Доступ откроется сразу. Письмо не отправляется.'}
           </p>
         </form>
       )}
@@ -58,11 +58,13 @@ export function Access({ board, close }: { board: Board; close: () => void }) {
       <div>
         {members.data?.map((m) => {
           const me = m.id === user.id
-          const name = me ? user.email + ' (вы)' : `Участник ${m.id.slice(0, 8)}`
+          const name = m.email + (me ? ' (вы)' : '')
           return (
             <div className="member" key={m.id}>
-              <span className="avatar">{me ? user.email[0].toUpperCase() : m.id[0]}</span>
-              <b className="truncate mr-auto" title={name}>
+              <span aria-hidden className="avatar">
+                {m.email[0].toUpperCase()}
+              </span>
+              <b className="memberEmail mr-auto" title={name}>
                 {name}
               </b>
               {owner && !me ? (

@@ -15,7 +15,8 @@ import {
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
 import {
   ChevronsUpDown,
-  Columns3,
+  LockKeyhole,
+  Users,
   Eye,
   EyeOff,
   Inbox,
@@ -213,8 +214,13 @@ function Workspace() {
       <nav>
         <ErrorText error={boards.error} />
         {boards.data?.map((b) => (
-          <NavLink key={b.id} to={'/boards/' + b.id} title={b.name}>
-            <Columns3 />
+          <NavLink
+            key={b.id}
+            to={'/boards/' + b.id}
+            title={`${b.name} · ${b.is_shared ? 'Общая доска' : 'Личная доска'}`}
+            aria-description={b.is_shared ? 'Общая доска' : 'Личная доска'}
+          >
+            {b.is_shared ? <Users aria-hidden /> : <LockKeyhole aria-hidden />}
             <span className="truncate">{b.name}</span>
           </NavLink>
         ))}
@@ -245,7 +251,7 @@ function Workspace() {
           </>
         }
       >
-        <p>Ваш код: {user.id.slice(0, 8)}</p>
+        <p className="break-all">{user.email}</p>
         <button
           onClick={async () => {
             try {

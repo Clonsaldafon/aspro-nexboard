@@ -518,7 +518,9 @@ header .primary {
   min-height: 0;
   flex: 1;
   gap: 12px;
-  padding: 18px 24px 0;
+  padding: 16px 24px 12px;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 24px;
   --columns: 4;
 }
 .kanban.n1 {
@@ -530,31 +532,139 @@ header .primary {
 .kanban.n3 {
   --columns: 3;
 }
+@media (min-width: 1200px) {
+  .kanban.n3:has(.addColumn) section {
+    flex-basis: clamp(264px, calc((100% - 220px) / 3), 360px);
+  }
+}
 .kanban section {
   display: flex;
   flex-direction: column;
   min-width: 0;
   flex: 0 0 clamp(264px, calc((100% + 12px) / var(--columns) - 12px), 360px);
+  position: relative;
+  border-radius: 12px;
+  background: #e9ece7;
+  padding: 0 8px 8px;
+  box-shadow: inset 0 0 0 1px #e2e6e0;
+}
+.addColumn {
+  align-self: flex-start;
+  flex: 0 0 184px;
+  justify-content: flex-start;
+  padding-inline: 15px;
+  gap: 15px;
+  min-height: 48px;
+  border: 1px dashed #adb8b1;
+  border-radius: 10px;
+  color: #465553;
+  background: #fafbf9;
+  scroll-snap-align: end;
+}
+.addColumn:hover {
+  border-color: var(--action);
+  color: var(--action);
+  background: white;
 }
 .kanban.n4 section {
   max-width: 328px;
 }
+/* Reserve space for the whole action beside four lanes, not a cut-off label. */
+@media (min-width: 1440px) {
+  .kanban.n4:has(.addColumn:nth-child(5)) section {
+    flex-basis: clamp(256px, calc((100% - 232px) / 4), 328px);
+  }
+}
+@media (min-width: 1440px) and (max-width: 1559px) {
+  .kanban.n4:has(.addColumn:nth-child(5)) section {
+    flex-basis: calc((100% - 144px) / 4);
+  }
+  .kanban.n4 .addColumn:nth-child(5) {
+    flex-basis: 96px;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 6px;
+  }
+}
 .columnHeader {
   display: flex;
+  container-type: inline-size;
   align-items: center;
-  gap: 8px;
-  height: 40px;
-  margin-bottom: 8px;
+  gap: 2px;
+  height: 52px;
   flex: none;
 }
 .columnHeader .icon {
-  width: 26px;
-  min-height: 30px;
+  width: 34px;
+  min-height: 36px;
+  color: #455350;
+}
+.columnLabel,
+.columnPreview {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+}
+.columnGrip {
+  cursor: grab;
+  user-select: none;
+}
+@container (max-width: 250px) {
+  .columnLabel {
+    gap: 4px;
+  }
+  .columnLabel h3 {
+    font-size: 14px;
+  }
+  .columnLabel .tab {
+    min-width: 28px;
+  }
+}
+.columnGrip:active {
+  cursor: grabbing;
+}
+.columnPreview {
+  background: white;
+  border-radius: 9px;
+  padding-inline: 8px;
+  box-shadow: 0 6px 22px #19212330;
+}
+.kanban.inMotion {
+  scroll-snap-type: none;
+}
+.kanban section.dropTarget {
+  background: #fff0eb;
+  box-shadow: inset 0 0 0 2px var(--action);
+}
+.dropTarget .empty {
+  color: var(--action);
+  border-color: var(--action);
+}
+.insertAfter::after,
+.insertBefore::before {
+  content: '';
+  position: absolute;
+  inset-block: 2px;
+  width: 3px;
+  border-radius: 4px;
+  background: var(--action);
+}
+.insertAfter::after {
+  right: -8px;
+}
+.insertBefore::before {
+  left: -8px;
+}
+.columnGrip:hover .tab {
+  box-shadow: inset 0 0 0 1px currentColor;
 }
 .columnHeader .icon:hover,
 .tile .icon:hover,
 .accent:hover {
-  background: #e8ebe6;
+  background: #dce1dc;
 }
 .tab,
 .count,
@@ -563,7 +673,19 @@ header .primary {
     500 12px/16px ui-monospace,
     monospace;
   font-variant-numeric: tabular-nums;
-  color: var(--muted);
+  color: #4b5a58;
+}
+.count {
+  padding: 1px 5px;
+  background: #dce1dc;
+  border-radius: 5px;
+  font-weight: 600;
+}
+.memberEmail {
+  font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  flex: 1 1 144px;
 }
 .tab {
   display: inline-grid;
@@ -597,8 +719,9 @@ header .primary {
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: #cdd3cc transparent;
-  margin: -4px;
-  padding: 4px 4px 24px;
+  margin: -6px -4px 0;
+  padding: 6px 4px 24px;
+  overscroll-behavior-y: contain;
 }
 .tile {
   position: relative;
@@ -648,7 +771,7 @@ header .primary {
   right: 5px;
   background: #fff;
   opacity: 0;
-  width: 28px;
+  width: 32px;
 }
 .tile:hover > .more,
 .tile:focus-within > .more {
@@ -663,12 +786,30 @@ header .primary {
 }
 .cardLine {
   min-height: 20px;
+  flex-wrap: wrap;
+}
+.boardCount {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #405c75;
+  border-radius: 4px;
+  background: #edf3f9;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 5px;
+  order: 1;
+}
+.boardCount svg.lucide {
+  width: 14px;
+  height: 14px;
 }
 .date {
+  order: 2;
   margin-left: auto;
   font-size: 12px;
   line-height: 16px;
-  color: var(--muted);
+  color: #4b5a58;
   white-space: nowrap;
 }
 .date svg,
@@ -725,7 +866,7 @@ header .primary {
 .marked:before {
   content: '';
   position: absolute;
-  top: -6px;
+  top: -5px;
   background: var(--action);
   height: 2px;
   left: 0;
@@ -928,6 +1069,14 @@ footer {
   }
 }
 @media (max-width: 767px), (hover: none) {
+  .columnHeader .icon,
+  button.icon,
+  .popup button,
+  .option,
+  header button {
+    min-width: 44px;
+    min-height: 44px;
+  }
   .tile > .more {
     opacity: 1;
     min-width: 44px;
@@ -937,6 +1086,14 @@ footer {
   }
   .cardTitle {
     padding-right: 32px;
+  }
+}
+@media (max-width: 1024px) {
+  .kanban {
+    scroll-snap-type: x proximity;
+  }
+  .kanban section {
+    scroll-snap-align: start;
   }
 }
 @media (max-width: 767px) {
@@ -1009,11 +1166,7 @@ footer {
     scroll-snap-align: start;
   }
   .columnHeader {
-    gap: 4px;
-    height: 44px;
-  }
-  .columnHeader h3 {
-    margin-left: 4px;
+    gap: 0;
   }
   .list {
     padding: 26px 14px;

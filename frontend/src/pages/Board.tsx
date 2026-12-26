@@ -236,7 +236,12 @@ function BoardView({ board }: { board: Board }) {
         </button>
       </header>
       <ErrorText error={action.error || (text ? search.error : null)} />
-      <Kanban board={visible} filtered={!!term || !!text} columnMenu={menu} />
+      <Kanban
+        board={visible}
+        filtered={!!term || !!text}
+        columnMenu={menu}
+        addColumn={() => show('column')}
+      />
       {modal === 'access' && <Access board={board} close={close} />}
       {modal === 'new' && <NewTask board={board} close={close} />}
       {modal === 'rename' && (
