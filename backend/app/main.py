@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from app.api import auth, boards
+from app.api import auth, boards, tasks
 from app.db.config import settings
 from app.db.session import engine
 from app.services.errors import Problem, forbidden, invalid
@@ -23,6 +23,7 @@ app = FastAPI(
 )
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(boards.router, prefix="/api/v1")
+app.include_router(tasks.router, prefix="/api/v1")
 
 
 @app.exception_handler(Problem)
