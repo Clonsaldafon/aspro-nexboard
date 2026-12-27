@@ -1,5 +1,7 @@
 import hashlib
 import re
+from concurrent.futures import ThreadPoolExecutor
+from time import monotonic
 
 import httpx
 
@@ -100,3 +102,46 @@ def test_pat_board_boundaries(alice, bob):
     assert alice.delete(f"{path}/members/{member.json()['id']}").status_code == 204
     assert bob.get(url, headers=h).status_code == 404
     assert bob.get(path, headers=h).status_code == 404
+
+
+def test_waiting_publication_loses_access_on_revocation(alice, bob, db):
+    source = alice.post("boards", json={"name": "Shared"}).json()
+    target = bob.post("boards", json={"name": "Target"}).json()
+    members = f"boards/{source['id']}/members"
+    peer = bob.get("me").json()
+    alice.post(members, json={"email": peer["email"]}).raise_for_status()
+    task = alice.post(
+        "tasks",
+        json={
+            "title": "Lock",
+            "placement": {
+                "board_id": source["id"],
+                "column_id": source["columns"][0]["id"],
+            },
+        },
+    ).json()
+    headers = {"Authorization": "Bearer " + issue(bob)["secret"]}
+    db.execute("SELECT id FROM tasks WHERE id=%s FOR UPDATE", (task["id"],))
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        waiting = pool.submit(
+            bob.post,
+            f"boards/{target['id']}/placements",
+            headers=headers,
+            json={
+                "task_id": task["id"],
+                "column_id": target["columns"][0]["id"],
+                "layout_version": 1,
+            },
+        )
+        try:
+            deadline = monotonic() + 3
+            while not db.execute("""SELECT EXISTS (
+                SELECT FROM pg_stat_activity WHERE pg_backend_pid()=ANY(pg_blocking_pids(pid))
+            )""").fetchone()[0]:
+                assert monotonic() < deadline, (
+                    "Publication did not wait for the task lock"
+                )
+            alice.delete(members + "/" + peer["id"]).raise_for_status()
+        finally:
+            db.rollback()
+        assert waiting.result().status_code == 404
