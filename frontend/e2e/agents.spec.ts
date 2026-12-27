@@ -1,6 +1,22 @@
 import { expect, test } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 
+test('Публичная документация доступна без сессии и внешних CDN', async ({ page, baseURL }) => {
+  const external: string[] = []
+  await page.route('**/*', (route) => {
+    const url = new URL(route.request().url())
+    if (url.origin === baseURL) return route.continue()
+    external.push(url.hostname)
+    return route.abort()
+  })
+  await page.goto('/api/docs')
+  await expect(page.getByRole('heading', { name: /NEXBOARD/ }).first()).toBeVisible()
+  await expect(page.locator('.opblock').filter({ hasText: '/api/v1/tasks' }).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Authorize', exact: true }).click()
+  await expect(page.locator('.dialog-ux')).toContainText('PersonalAccessToken')
+  expect(external).toEqual([])
+})
+
 test('ИИ-агенты: одноразовый секрет, безопасный конфиг и отзыв', async ({ page, context }) => {
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
