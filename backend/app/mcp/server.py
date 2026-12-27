@@ -3,13 +3,12 @@
 import json
 import logging
 from contextlib import asynccontextmanager
-from datetime import date
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
 
 from app.api.schemas import Priority
-from app.api.tasks import Description, NewTask, Target, TaskPatch, Title
+from app.api.tasks import Description, DueDate, NewTask, Target, TaskPatch, Title
 from app.db.config import settings
 from app.db.queries import Queries
 from app.db.session import sessions
@@ -149,7 +148,7 @@ async def create_task(
     title: Title,
     description: Description = "",
     priority: Priority = "normal",
-    due_date: date | None = None,
+    due_date: DueDate | None = None,
     placement: Target | None = None,
 ):
     """Создать задачу во входящих или в конце колонки с placement={board_id,column_id}."""
@@ -177,7 +176,7 @@ async def update_task(
     title: Title | None = None,
     description: Description | None = None,
     priority: Priority | None = None,
-    due_date: date | None = None,
+    due_date: DueDate | None = None,
 ):
     """Изменить только переданные общие поля по version задачи. due_date=null снимает срок."""
 

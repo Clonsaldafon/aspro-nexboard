@@ -83,6 +83,10 @@ def test_sdk_discovery_and_writes(alice, mode):
             assert (await call("get_current_user"))["id"] == alice.get("me").json()[
                 "id"
             ]
+            invalid_date = await client.call_tool(
+                "create_task", {"title": "Date", "due_date": 86400}
+            )
+            assert invalid_date.is_error
             assert (await call("list_boards"))["items"][0]["id"] == b
             snapshot = await call("get_board", board_id=b)
             assert "cards" not in snapshot["columns"][0]
@@ -122,6 +126,47 @@ def test_sdk_discovery_and_writes(alice, mode):
                 assert (await client.call_tool(name, args)).is_error
 
     asyncio.run(run())
+
+
+def test_boundary_cookie_never_substitutes_for_bearer(alice, bob):
+    token = issue(bob)
+    auth = "Bearer " + token["secret"]
+    headers = {
+        "Host": HOST,
+        "Cookie": str(alice.build_request("GET", "me").headers["cookie"]),
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2025-11-25",
+    }
+    with httpx.Client(headers=headers) as client:
+        for method, params in [
+            ("tools/list", {}),
+            ("tools/call", {"name": "get_current_user", "arguments": {}}),
+        ]:
+            data = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+            for values in ([], ["Bearer invalid"], [auth, auth]):
+                response = client.post(
+                    URL, json=data, headers=[("Authorization", v) for v in values]
+                )
+                assert response.status_code == 401
+            response = client.post(URL, json=data, headers={"Authorization": auth})
+            assert response.status_code == 200
+            if method == "tools/call":
+                assert (
+                    response.json()["result"]["structuredContent"]["id"]
+                    == bob.get("me").json()["id"]
+                )
+        alice.delete("tokens/" + token["id"])
+        bob.delete("tokens/" + token["id"]).raise_for_status()
+        response = client.post(URL, json=data, headers={"Authorization": auth})
+        assert response.status_code == 401
+
+
+def test_request_size_limit(alice):
+    token = issue(alice)
+    headers = {"Host": HOST, "Authorization": "Bearer " + token["secret"]}
+    for path in (URL, "http://web/api/v1/tasks"):
+        result = httpx.post(path, headers=headers, json={"title": "X" * 300000})
+        assert result.status_code == 413
 
 
 def test_concurrent_mcp_visibility_and_revoke(alice, bob):

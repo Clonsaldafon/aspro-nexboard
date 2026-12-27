@@ -1,6 +1,9 @@
 :80 {
     @backend path /api/* /health/* /mcp
     handle @backend {
+        request_body {
+            max_size 256KiB
+        }
         reverse_proxy api:8000 {
             header_up X-Real-IP {remote_host}
             flush_interval -1

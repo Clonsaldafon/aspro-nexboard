@@ -70,9 +70,13 @@ async def arrange(
     if info["layout_version"] != version:
         raise stale()
     if not old:
-        row = await q.one(
-            f"SELECT t.owner_id FROM tasks t WHERE t.id=:t AND {TASK_ACCESS} FOR UPDATE",
+        await q.one(
+            f"SELECT t.id FROM tasks t WHERE t.id=:t AND {TASK_ACCESS} FOR UPDATE",
             t=task,
+        )
+        # Membership on another board may have changed while waiting for the task.
+        row = await q.one(
+            f"SELECT t.owner_id FROM tasks t WHERE t.id=:t AND {TASK_ACCESS}", t=task
         )
         if row["owner_id"] != q.actor:
             raise forbidden()

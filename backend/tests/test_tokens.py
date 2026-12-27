@@ -60,6 +60,15 @@ def test_expired_pat(alice, db):
     )
 
 
+def test_date_format(alice):
+    h = {"Authorization": "Bearer " + issue(alice)["secret"]}
+    for value in (86400, "86400", "2026-12-30T00:00:00", "2026-02-29"):
+        result = alice.post(
+            "tasks", headers=h, json={"title": "Date", "due_date": value}
+        )
+        assert result.status_code == 422
+
+
 def test_pat_board_boundaries(alice, bob):
     board = alice.post("boards", json={"name": "Private"}).json()
     path = f"boards/{board['id']}"

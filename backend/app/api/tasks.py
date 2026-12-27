@@ -7,13 +7,32 @@ from app.api.common import PublicStore as Store
 from app.api.schemas import Placement, Priority, TaskDetail, TaskSummary
 from app.services import placements, tasks
 from fastapi import APIRouter, Query
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 router = APIRouter()
 Title = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=240)
 ]
 Description = Annotated[str, Field(max_length=20000)]
+
+
+def calendar_date(value):
+    if type(value) is date:
+        return value
+    if isinstance(value, str):
+        parsed = date.fromisoformat(value)
+        if parsed.isoformat() == value:
+            return parsed
+    raise ValueError("Ожидается YYYY-MM-DD")
+
+
+DueDate = Annotated[date, BeforeValidator(calendar_date)]
 
 
 class Target(Input):
@@ -25,7 +44,7 @@ class NewTask(Input):
     title: Title
     description: Description = ""
     priority: Priority = "normal"
-    due_date: date | None = None
+    due_date: DueDate | None = None
     placement: Target | None = None
 
 
@@ -34,7 +53,7 @@ class TaskPatch(Input):
     title: Title | None = None
     description: Description | None = None
     priority: Priority | None = None
-    due_date: date | None = None
+    due_date: DueDate | None = None
 
     @model_validator(mode="after")
     def reject_nulls(self):
