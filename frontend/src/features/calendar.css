@@ -1,0 +1,253 @@
+.calendarView {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  padding: 0 24px 16px;
+}
+.monthTools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 68px;
+  flex: none;
+}
+.monthTools h2 {
+  min-width: 154px;
+  text-align: center;
+}
+.monthTools h2::first-letter,
+.mobileAgenda h3::first-letter,
+.dayAgenda h2::first-letter {
+  text-transform: uppercase;
+}
+.monthTools .neutral {
+  background: white;
+  margin-left: 10px;
+}
+.monthTools .neutral:hover {
+  border-color: #aab7b2;
+}
+.monthTools .noDue {
+  margin-left: auto;
+  color: #41514f;
+}
+.monthSheet {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  background: white;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.monthGrid,
+.weekNames {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.weekNames {
+  background: #f9faf8;
+  font-size: 12px;
+  font-weight: 600;
+  color: #52605e;
+}
+.weekNames span {
+  padding: 6px 12px;
+}
+.monthGrid {
+  flex: 1;
+}
+.monthDay {
+  min-width: 0;
+  padding: 4px 6px;
+  border-top: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+}
+.monthDay:nth-child(7n) {
+  border-right: none;
+}
+.monthDay:nth-child(7n),
+.monthDay:nth-child(7n - 1) {
+  background: #fbfcfa;
+}
+.monthDay.adjacent {
+  background: #f3f5f2;
+  color: #74817e;
+}
+.monthDay.overDay {
+  background: #fff0eb;
+  box-shadow: inset 0 0 0 2px var(--action);
+}
+.dayNumber {
+  display: flex;
+  justify-content: flex-start;
+  padding: 0;
+  width: 100%;
+  min-height: 28px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.dayNumber span:first-child {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 50%;
+}
+.dayNumber[aria-current] span:first-child {
+  background: var(--action);
+  color: white;
+}
+.calendarEvent,
+.moreDates {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  text-align: left;
+  font-size: 12px;
+  margin: 2px 0;
+  min-height: 23px;
+  padding: 0 6px;
+  border-radius: 4px;
+}
+.calendarEvent {
+  cursor: grab;
+  font-weight: 500;
+  gap: 0;
+}
+.calendarEvent:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.calendarEvent:active {
+  cursor: grabbing;
+}
+.moreDates {
+  color: var(--muted);
+  min-height: 20px;
+}
+.mobileAgenda,
+.dayDots {
+  display: none;
+}
+.agendaRow {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  gap: 8px;
+  padding: 8px 0;
+}
+.agendaRow:last-child {
+  border: none;
+}
+.agendaTitle {
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  overflow-wrap: anywhere;
+  gap: 3px;
+  padding: 6px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.agendaMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+.agendaTag {
+  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+.agendaRow > .icon {
+  border: 1px solid var(--line);
+  color: #51645e;
+}
+@media (max-width: 760px) {
+  .calendarView {
+    display: block;
+    padding: 0 12px 16px;
+  }
+  .monthTools {
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 5px 0;
+  }
+  .monthTools h2 {
+    min-width: 0;
+    flex: 1;
+    font-size: 16px;
+  }
+  .monthTools .neutral {
+    margin-left: 4px;
+    padding-inline: 10px;
+  }
+  .monthTools .noDue {
+    margin-left: auto;
+    padding-inline: 6px;
+    gap: 3px;
+  }
+  .monthTools .noDue span {
+    display: none;
+  }
+  .monthTools h2 {
+    font-size: 15px;
+  }
+  .weekNames span {
+    text-align: center;
+    padding: 5px 0;
+  }
+  .monthGrid {
+    grid-template-rows: none !important;
+    grid-auto-rows: 48px;
+  }
+  .monthDay {
+    padding: 0;
+  }
+  .monthDay.activeDay .dayNumber {
+    box-shadow: inset 0 0 0 2px var(--action);
+    background: #fff3ef;
+  }
+  .dayNumber {
+    height: 100%;
+    border-radius: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+  }
+  .dayDots {
+    display: flex;
+    align-items: center;
+    height: 9px;
+    gap: 2px;
+  }
+  .dayDots i {
+    background: currentColor;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+  }
+  .dayDots b {
+    font-size: 10px;
+  }
+  .calendarEvent,
+  .moreDates {
+    display: none;
+  }
+  .mobileAgenda {
+    display: block;
+    margin-top: 12px;
+    padding: 12px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+}

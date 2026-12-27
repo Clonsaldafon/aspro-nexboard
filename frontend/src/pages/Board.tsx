@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   ArrowRight,
+  CalendarDays,
   Columns3,
   List,
   Pencil,
@@ -18,11 +19,13 @@ import { Dialog, ErrorText, Menu, NameDialog } from '../shared/ui'
 import { Access } from '../features/Access'
 import { Kanban } from '../features/Kanban'
 import { BoardList } from '../features/BoardList'
+import { BoardCalendar } from '../features/BoardCalendar'
 import './boardViews.css'
 
 const views = [
   { id: 'kanban', label: 'Канбан', icon: Columns3 },
   { id: 'list', label: 'Список', icon: List },
+  { id: 'calendar', label: 'Календарь', icon: CalendarDays },
 ]
 
 function NewTask({ board, close }: { board: Board; close: () => void }) {
@@ -281,6 +284,8 @@ function BoardView({ board }: { board: Board }) {
       <ErrorText error={action.error || (text ? search.error : null)} />
       {view === 'list' ? (
         <BoardList board={visible} openTask={openTask} />
+      ) : view === 'calendar' ? (
+        <BoardCalendar board={visible} openTask={openTask} />
       ) : (
         <Kanban
           board={visible}
