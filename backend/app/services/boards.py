@@ -14,7 +14,7 @@ async def list_boards(q: Queries):
     """)
 
 
-async def snapshot(q: Queries, board: UUID):
+async def layout(q: Queries, board: UUID):
     info = await q.board(board)
     columns = await q.rows(
         """
@@ -22,7 +22,12 @@ async def snapshot(q: Queries, board: UUID):
     """,
         b=board,
     )
-    by_id = {col["id"]: dict(col, cards=[]) for col in columns}
+    return dict(info, columns=columns)
+
+
+async def snapshot(q: Queries, board: UUID):
+    info = await layout(q, board)
+    by_id = {col["id"]: dict(col, cards=[]) for col in info["columns"]}
     for row in await q.rows(
         f"""
         SELECT p.id AS pid,p.column_id,p.position,t.id,t.title,t.number,t.priority,t.due_date,t.version,

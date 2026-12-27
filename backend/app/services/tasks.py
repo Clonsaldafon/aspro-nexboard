@@ -35,15 +35,23 @@ async def search(
         params["term"] = "%" + re.sub(r"([!%_])", r"!\1", term) + "%"
         filters.append("""(t.number=:number OR t.title ILIKE :term ESCAPE '!'
                         OR t.description ILIKE :term ESCAPE '!')""")
+    projection = ""
+    if board:
+        projection = """, (SELECT to_jsonb(p) FROM task_placements p
+                           WHERE p.task_id=t.id AND p.board_id=:b) AS placement"""
     rows = await q.rows(
         f"""
-        SELECT t.id,t.number,t.title,t.priority,t.due_date,t.version FROM tasks t
+        SELECT t.id,t.number,t.title,t.priority,t.due_date,t.version {projection} FROM tasks t
         WHERE {" AND ".join(filters)}
         ORDER BY t.created_at DESC,t.id DESC LIMIT :limit OFFSET :offset
     """,
         **params,
     )
-    return {"items": [summary(t) for t in rows[:limit]], "has_more": len(rows) > limit}
+    items = [
+        summary(t) | ({"placement": t["placement"]} if board else {})
+        for t in rows[:limit]
+    ]
+    return {"items": items, "has_more": len(rows) > limit}
 
 
 async def detail(q: Queries, task: UUID):

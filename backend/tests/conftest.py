@@ -1,5 +1,6 @@
 import os
 import secrets
+from ipaddress import IPv6Address
 from pathlib import Path
 from uuid import uuid4
 
@@ -24,7 +25,12 @@ def db():
 def client():
     return httpx.Client(
         base_url="http://api:8000/api/v1/",
-        headers={"Origin": os.environ["PUBLIC_ORIGIN"], "X-Nexboard": "1"},
+        # Direct API tests simulate independent clients, as the proxy does in production.
+        headers={
+            "Origin": os.environ["PUBLIC_ORIGIN"],
+            "X-Nexboard": "1",
+            "X-Real-IP": str(IPv6Address(uuid4().int)),
+        },
     )
 
 

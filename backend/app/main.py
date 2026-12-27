@@ -7,6 +7,7 @@ from alembic.script import ScriptDirectory
 from app.api import auth, boards, tasks, tokens
 from app.db.config import settings
 from app.db.session import engine
+from app.mcp.server import lifespan, secured
 from app.services.errors import Problem, forbidden, invalid
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -17,6 +18,7 @@ from sqlalchemy.exc import SQLAlchemyError
 head = ScriptDirectory.from_config(Config("alembic.ini")).get_current_head()
 app = FastAPI(
     title="NEXBOARD",
+    lifespan=lifespan,
     description="""Для внешнего клиента: создайте личный токен в разделе «ИИ-агенты».
 В Authorize вставьте значение токена без слова Bearer. Доступны /me, чтение досок,
 задачи и размещения. Остальные операции требуют cookie-сессии; для записи также
@@ -125,3 +127,6 @@ async def ready(response: Response):
     if not ok:
         response.status_code = 503
     return {"ok": ok}
+
+
+app.mount("/", secured)
