@@ -114,6 +114,42 @@ test('Обсуждения: отдельные ветки, автор, изме�
   await peer.close()
 })
 
+test('Отзыв доступа очищает обсуждение даже при доступе к той же задаче на другой доске', async ({
+  page,
+  browser,
+}) => {
+  const peer = await browser.newPage()
+  const { first, path, member, owner } = await setup(page, peer)
+  const second = await post(page, 'boards', { name: 'Общий план' })
+  await post(page, `boards/${second.id}/members`, { email: member.email })
+  await post(page, `boards/${second.id}/placements`, {
+    task_id: first.id,
+    column_id: second.columns[0].id,
+    layout_version: 1,
+  })
+  await peer.setViewportSize({ width: 390, height: 844 })
+  await peer.goto(`/boards/${second.id}?view=list`)
+  await peer.locator('.rowTitle').click()
+  await peer.getByLabel('Доска обсуждения').selectOption({ label: 'Редакция' })
+  await peer.getByLabel('Новый комментарий').fill('Сообщение с телефона')
+  await button(peer, 'Отправить').click()
+  await expect(peer.getByText('Сообщение с телефона')).toBeVisible()
+  await page.getByText('Проверить макеты', { exact: true }).click()
+  await page.getByLabel('Новый комментарий').fill('Закрытое обсуждение')
+  await button(page, 'Отправить').click()
+  await expect(peer.locator('.discussion')).toContainText(owner.email)
+  const revoked = await page.request.delete(`/api/v1/${path}/members/${member.id}`, {
+    headers: { Origin: new URL(page.url()).origin, 'X-Nexboard': '1' },
+  })
+  expect(revoked.status()).toBe(204)
+  await expect(peer.getByText('Закрытое обсуждение')).toHaveCount(0, { timeout: 2000 })
+  await expect(peer.getByLabel('Название задачи', { exact: true })).toHaveValue('Проверить макеты')
+  await expect(peer.locator('.discussion')).not.toContainText(owner.email)
+  await expect(peer.locator('.discussion')).not.toContainText('Редакция')
+  await expect(peer.getByText('Сообщение с телефона')).toHaveCount(0)
+  await peer.close()
+})
+
 test('Список: сортировка, поиск, быстрые изменения, панель и SSE', async ({ page, browser }) => {
   const peer = await browser.newPage()
   const { first } = await setup(page, peer)
