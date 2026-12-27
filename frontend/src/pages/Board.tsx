@@ -1,11 +1,29 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Pencil, Plus, Search, Trash2, Users, X } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Columns3,
+  List,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react'
 import { api, useAction, useBoard, useDebounce, useUser, type Board, type Models } from '../shared/api'
 import { Dialog, ErrorText, Menu, NameDialog } from '../shared/ui'
 import { Access } from '../features/Access'
 import { Kanban } from '../features/Kanban'
+import { BoardList } from '../features/BoardList'
+import './boardViews.css'
+
+const views = [
+  { id: 'kanban', label: 'Канбан', icon: Columns3 },
+  { id: 'list', label: 'Список', icon: List },
+]
 
 function NewTask({ board, close }: { board: Board; close: () => void }) {
   const [title, set] = useState('')
@@ -63,6 +81,13 @@ function NewTask({ board, close }: { board: Board; close: () => void }) {
 function BoardView({ board }: { board: Board }) {
   const user = useUser()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const view = views.find((v) => v.id === params.get('view'))?.id ?? 'kanban'
+  const openTask = (id: string) => {
+    const next = new URLSearchParams(params)
+    next.set('task', id)
+    setParams(next, { state: { panel: true } })
+  }
   const path = 'boards/' + board.id
   const owner = board.role === 'owner'
   const [modal, show] = useState<'new' | 'access' | 'rename' | 'column'>()
@@ -235,13 +260,31 @@ function BoardView({ board }: { board: Board }) {
           <span className="desktop">Создать</span>
         </button>
       </header>
+      <div className="viewBar">
+        <div className="viewTabs" role="group" aria-label="Представление доски">
+          {views.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              aria-pressed={view === id}
+              onClick={() => setParams(id === 'kanban' ? {} : { view: id }, { replace: true })}
+            >
+              <Icon aria-hidden />
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
       <ErrorText error={action.error || (text ? search.error : null)} />
-      <Kanban
-        board={visible}
-        filtered={!!term || !!text}
-        columnMenu={menu}
-        addColumn={() => show('column')}
-      />
+      {view === 'list' ? (
+        <BoardList board={visible} openTask={openTask} />
+      ) : (
+        <Kanban
+          board={visible}
+          filtered={!!term || !!text}
+          columnMenu={menu}
+          addColumn={() => show('column')}
+        />
+      )}
       {modal === 'access' && <Access board={board} close={close} />}
       {modal === 'new' && <NewTask board={board} close={close} />}
       {modal === 'rename' && (

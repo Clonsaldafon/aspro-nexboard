@@ -352,7 +352,11 @@ function Workspace() {
           close={() => {
             if (direct) navigate('/search', { replace: true })
             else if (location.state?.panel) navigate(-1)
-            else setParams({}, { replace: true })
+            else {
+              const next = new URLSearchParams(params)
+              next.delete('task')
+              setParams(next, { replace: true })
+            }
           }}
         />
       )}
