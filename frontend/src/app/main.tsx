@@ -133,12 +133,26 @@ function useEvents() {
     let stream: EventSource
     let reconnect: number
     let delay = 1000
-    let timer: number
+    let timer: number | undefined
+    let fetching = false
+    let dirty = false
+    let disposed = false
     const refresh = () => {
-      clearTimeout(timer)
+      dirty = true
+      // Bound the delay even during continuous writes. Never cancel our own
+      // reconciliation; if another event arrives, schedule one trailing read.
+      if (timer !== undefined || fetching || disposed) return
       timer = window.setTimeout(async () => {
-        await cache.cancelQueries({ queryKey: [user.id] })
-        await cache.invalidateQueries({ queryKey: [user.id] })
+        timer = undefined
+        fetching = true
+        dirty = false
+        try {
+          await cache.cancelQueries({ queryKey: [user.id] })
+          if (!disposed) await cache.invalidateQueries({ queryKey: [user.id] })
+        } finally {
+          fetching = false
+          if (dirty) refresh()
+        }
       }, 100)
     }
     function connect() {
@@ -158,6 +172,8 @@ function useEvents() {
         // A 502 during a restart can permanently close a native EventSource.
         stream.close()
         clearTimeout(timer)
+        timer = undefined
+        dirty = false
         set(false)
         cache.invalidateQueries({ queryKey: ['me'] })
         reconnect = window.setTimeout(connect, delay)
@@ -166,6 +182,7 @@ function useEvents() {
     }
     connect()
     return () => {
+      disposed = true
       clearTimeout(timer)
       clearTimeout(reconnect)
       stream.close()

@@ -40,6 +40,28 @@ async function task(
 const lanes = (page: Page) => page.locator('.columnHeader h3')
 const region = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
 
+test('SSE: непрерывные записи не откладывают синхронизацию до конца серии', async ({
+  page,
+  browser,
+}) => {
+  const { board, path } = await setup(page)
+  const peer = await browser.newPage()
+  await post(page, path + '/members', { email: (await account(peer)).email })
+  await peer.goto('/' + path)
+  await expect(peer.getByText('На связи', { exact: true })).toBeVisible()
+  await expect(lanes(peer)).toHaveCount(3)
+  await task(page, board, 'Начало серии')
+  const write = async () => {
+    for (let i = 1; i <= 35; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 40))
+      await task(page, board, `Серия ${i}`)
+    }
+  }
+  await Promise.all([write(), expect(peer.getByText('Начало серии')).toBeVisible({ timeout: 1100 })])
+  await expect(peer.locator('.tile')).toHaveCount(36, { timeout: 2000 })
+  await peer.close()
+})
+
 // Destructive to connections: only run against the disposable gate project.
 if (process.env.NEXBOARD_RESTART_TEST === '1') {
   test('SSE: перезапуск API, пропущенная запись и дальнейшая синхронизация', async ({
