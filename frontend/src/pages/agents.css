@@ -1,0 +1,144 @@
+.apiDocs {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--action);
+}
+.apiDocs:hover {
+  text-decoration: underline;
+}
+.agentsScroll {
+  overflow: auto;
+  min-width: 0;
+}
+.agents {
+  max-width: 1024px;
+  margin: auto;
+  padding: 24px;
+}
+.agents section {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  padding: 22px 24px;
+  margin-bottom: 18px;
+}
+.agents h2,
+.agents form,
+.tokenRow,
+.copyAction {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.agents h2 svg {
+  color: var(--action);
+}
+.agents form {
+  flex-direction: row;
+}
+.agents p {
+  color: var(--muted);
+  margin: 8px 0 16px;
+  max-width: 84ch;
+}
+.agents form input {
+  flex: 1 1 270px;
+  min-width: 0;
+}
+.agents form button {
+  min-height: 40px;
+}
+.tokenRow {
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.tokenRow div {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.tokenRow small,
+.tokenRow span,
+.copyAction small {
+  font-size: 13px;
+  color: var(--muted);
+  display: block;
+}
+.tokenRow .liveToken {
+  color: var(--ok);
+  font-weight: 600;
+}
+.clientSwitch {
+  margin: 16px 0;
+  background: var(--canvas);
+  border-radius: 8px;
+  display: inline-flex;
+  padding: 3px;
+}
+.clientSwitch [aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 3px #19212325;
+}
+.agents ol {
+  list-style: decimal;
+  padding-left: 22px;
+  overflow-wrap: anywhere;
+}
+.agents li {
+  padding-left: 4px;
+  margin-top: 12px;
+}
+.agents li::marker {
+  font-weight: 600;
+  color: var(--muted);
+}
+.agents code,
+.pat {
+  font:
+    13px/1.6 ui-monospace,
+    monospace;
+}
+.agents li > code,
+.pat {
+  background: var(--canvas);
+  border-radius: 5px;
+  padding: 3px 6px;
+}
+.agents pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--nav-text);
+  background: var(--nav);
+  margin: 10px 0;
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+.pat {
+  user-select: all;
+  padding: 12px;
+}
+@media (max-width: 600px) {
+  .agents {
+    padding: 12px;
+  }
+  .agents section {
+    padding: 16px;
+  }
+  .agents form button {
+    width: 100%;
+    min-height: 44px;
+  }
+  .agents li {
+    padding: 0;
+  }
+  .copyAction button {
+    white-space: normal;
+    padding: 0 9px;
+  }
+}

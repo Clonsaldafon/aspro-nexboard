@@ -14,6 +14,7 @@ import {
 } from 'react-router-dom'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
 import {
+  Bot,
   ChevronsUpDown,
   LockKeyhole,
   Users,
@@ -40,6 +41,7 @@ import {
 import { Dialog, ErrorText, Logo, Menu, NameDialog } from '../shared/ui'
 import { TaskList } from '../pages/TaskList'
 import { BoardPage } from '../pages/Board'
+import { Agents } from '../pages/Agents'
 import { TaskPanel } from '../features/TaskPanel'
 
 function Auth() {
@@ -237,6 +239,10 @@ function Workspace() {
           </button>
         )}
       </nav>
+      <NavLink to="/agents">
+        <Bot />
+        ИИ-агенты
+      </NavLink>
       <ErrorText error={error} />
       <Menu
         label="Профиль"
@@ -287,6 +293,7 @@ function Workspace() {
           </p>
         )}
         <Routes>
+          <Route path="/agents" element={<Agents />} />
           <Route path="/inbox" element={<TaskList key="inbox" inbox />} />
           <Route path="/search" element={<TaskList key="search" />} />
           <Route path="/tasks/:id" element={<TaskList />} />
