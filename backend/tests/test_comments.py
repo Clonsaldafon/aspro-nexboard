@@ -27,6 +27,10 @@ def test_comment_author(alice, bob):
     assert bob.patch(path, json={"body": "нет", "version": 1}).status_code == 403
     assert bob.delete(path, headers={"If-Match": '"1"'}).status_code == 403
     token = bob.post("tokens", json={"name": "No discussions"}).json()
+    public = bob.get(
+        "boards/" + b["id"], headers={"Authorization": "Bearer " + token["secret"]}
+    )
+    assert public.status_code == 200 and "comment_count" not in public.text
     assert (
         bob.get(url, headers={"Authorization": "Bearer " + token["secret"]}).status_code
         == 403
@@ -64,6 +68,7 @@ def test_discussions_are_scoped_to_placement(alice, bob, db):
     secret = (
         alice.post(hidden, json={"body": "Only in private"}).raise_for_status().json()
     )
+    assert bob.get(public, params={"before": secret["id"]}).status_code == 404
     for url in (hidden, thread(shared, places[0]), thread(private, places[1])):
         assert bob.get(url).status_code == 404
         assert bob.post(url, json={"body": "no"}).status_code == 404
@@ -99,6 +104,11 @@ def test_discussions_are_scoped_to_placement(alice, bob, db):
     assert bob.delete(url, headers={"If-Match": '"2"'}).status_code == 204
     assert alice.get(public).json() == []
     assert alice.get(hidden).json() == [secret]
+    for i in range(50):
+        alice.post(hidden, json={"body": str(i)}).raise_for_status()
+    latest = alice.get(hidden).json()
+    assert [c["body"] for c in latest] == list(map(str, range(50)))
+    assert alice.get(hidden, params={"before": latest[0]["id"]}).json() == [secret]
     former = bob.post(public, json={"body": "Проверить автора"}).json()
     assert alice.delete(members + "/" + bob_user["id"]).status_code == 204
     after = alice.get(public)

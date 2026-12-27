@@ -25,13 +25,13 @@ async def layout(q: Queries, board: UUID):
     return dict(info, columns=columns)
 
 
-async def snapshot(q: Queries, board: UUID):
+async def snapshot(q: Queries, board: UUID, *, discussions: bool = True):
     info = await layout(q, board)
     by_id = {col["id"]: dict(col, cards=[]) for col in info["columns"]}
     for row in await q.rows(
         f"""
         SELECT p.id AS pid,p.column_id,p.position,t.id,t.title,t.number,t.priority,t.due_date,t.version,
-               (SELECT count(*) FROM comments c WHERE c.placement_id=p.id) AS comment_count,
+               CASE WHEN :discussions THEN (SELECT count(*) FROM comments c WHERE c.placement_id=p.id) END AS comment_count,
                (SELECT count(*) FROM task_placements other
                 JOIN boards b ON b.id=other.board_id
                 WHERE other.task_id=t.id AND {BOARD_ACCESS}) AS visible_board_count
@@ -39,6 +39,7 @@ async def snapshot(q: Queries, board: UUID):
         WHERE p.board_id=:b ORDER BY p.column_id,p.position
     """,
         b=board,
+        discussions=discussions,
     ):
         placement = {
             "id": row["pid"],

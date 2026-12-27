@@ -34,8 +34,11 @@ class Comment(BaseModel):
 
 
 @router.get("")
-async def discussion(q: Store, b: UUID, p: UUID) -> list[Comment]:
-    return await comments.discussion(q, b, p)
+async def discussion(
+    q: Store, b: UUID, p: UUID, before: UUID | None = None
+) -> list[Comment]:
+    """До 50 последних комментариев в хронологическом порядке. before — ID самого раннего на странице."""
+    return await comments.discussion(q, b, p, before)
 
 
 @router.post("", status_code=201)

@@ -313,7 +313,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Discussion */
+        /**
+         * Discussion
+         * @description До 50 последних комментариев в хронологическом порядке. before — ID самого раннего на странице.
+         */
         get: operations["discussion_api_v1_boards__b__placements__p__comments_get"];
         put?: never;
         /** Create Comment */
@@ -427,7 +430,7 @@ export interface components {
             /** Visible Board Count */
             visible_board_count: number;
             /** Comment Count */
-            comment_count: number;
+            comment_count?: number | null;
         };
         /** Column */
         Column: {
@@ -1644,7 +1647,9 @@ export interface operations {
     };
     discussion_api_v1_boards__b__placements__p__comments_get: {
         parameters: {
-            query?: never;
+            query?: {
+                before?: string | null;
+            };
             header?: never;
             path: {
                 b: string;

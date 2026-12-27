@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MessageSquare, Pencil, Send, Trash2 } from 'lucide-react'
-import { api, useAction, useData, type Models, type Task } from '../shared/api'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { api, useAction, useUser, type Models, type Task } from '../shared/api'
 import { ErrorText } from '../shared/ui'
 import './discussion.css'
 
@@ -15,7 +16,21 @@ const dateTime = new Intl.DateTimeFormat('ru', {
 
 function Thread({ place }: { place: Place }) {
   const path = `boards/${place.board_id}/placements/${place.id}/comments`
-  const items = useData<Comment[]>(path)
+  const user = useUser()
+  const items = useInfiniteQuery({
+    queryKey: [user.id, path],
+    initialPageParam: '',
+    queryFn: ({ signal, pageParam }) =>
+      api<Comment[]>(
+        path + (pageParam ? '?before=' + pageParam : ''),
+        'GET',
+        undefined,
+        undefined,
+        signal,
+      ),
+    getNextPageParam: (page) => (page.length === 50 ? page[0].id : undefined),
+    gcTime: 0,
+  })
   const [text, setText] = useState('')
   const [edit, setEdit] = useState<Comment>()
   const [revision, setRevision] = useState('')
@@ -34,11 +49,17 @@ function Thread({ place }: { place: Place }) {
   )
   if (items.error) return <ErrorText error={items.error} />
   if (!items.data) return <p>Загрузка обсуждения…</p>
+  const messages = [...items.data.pages].reverse().flat()
   return (
     <>
-      {!items.data.length && <p>Пока нет комментариев</p>}
+      {!messages.length && <p>Пока нет комментариев</p>}
+      {items.hasNextPage && (
+        <button className="accent" disabled={items.isFetching} onClick={() => items.fetchNextPage()}>
+          Показать предыдущие
+        </button>
+      )}
       <div aria-live="polite" aria-relevant="additions text">
-        {items.data.map((item) => {
+        {messages.map((item) => {
           const editing = edit?.id === item.id
           const stale = editing && edit.version !== item.version
           return (
@@ -92,6 +113,7 @@ function Thread({ place }: { place: Place }) {
                   >
                     <textarea
                       aria-label="Текст комментария"
+                      disabled={change.isPending}
                       rows={3}
                       autoFocus
                       value={revision}
@@ -104,7 +126,11 @@ function Thread({ place }: { place: Place }) {
                       </p>
                     )}
                     <div className="commentActions">
-                      <button type="button" onClick={() => setEdit(undefined)}>
+                      <button
+                        type="button"
+                        disabled={change.isPending}
+                        onClick={() => setEdit(undefined)}
+                      >
                         Отменить
                       </button>
                       <button
@@ -125,7 +151,7 @@ function Thread({ place }: { place: Place }) {
           )
         })}
       </div>
-      {edit && !items.data.some((c) => c.id === edit.id) && (
+      {edit && !messages.some((c) => c.id === edit.id) && (
         <button className="accent" onClick={() => setEdit(undefined)}>
           Комментарий удалён. Закрыть правку
         </button>

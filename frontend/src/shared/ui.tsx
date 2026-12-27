@@ -24,7 +24,7 @@ export function Logo() {
   )
 }
 
-export function CommentCount({ count }: { count: number }) {
+export function CommentCount({ count }: { count?: number | null }) {
   if (!count) return null
   return (
     <span

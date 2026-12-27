@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from app.api.common import Input
-from pydantic import BaseModel, StringConstraints, model_validator
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 Priority = Literal["low", "normal", "high"]
 Role = Literal["owner", "member"]
@@ -71,7 +71,9 @@ class Card(BaseModel):
     placement: Placement
     task: TaskSummary
     visible_board_count: int
-    comment_count: int
+    comment_count: int | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class Column(BaseModel):

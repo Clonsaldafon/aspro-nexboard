@@ -25,9 +25,22 @@ READ = """
 """
 
 
-async def discussion(q: Queries, board: UUID, placement: UUID):
+async def discussion(q: Queries, board: UUID, placement: UUID, before: UUID | None):
     await require_thread(q, board, placement, write=False)
-    return await q.rows(READ + " ORDER BY c.created_at,c.id", b=board, p=placement)
+    query = READ
+    params = {"b": board, "p": placement}
+    if before:
+        anchor = await q.one(
+            "SELECT created_at FROM comments WHERE id=:id AND placement_id=:p",
+            id=before,
+            p=placement,
+        )
+        params.update(at=anchor["created_at"], before=before)
+        query += " AND (c.created_at,c.id)<(:at,:before)"
+    page = await q.rows(
+        query + " ORDER BY c.created_at DESC,c.id DESC LIMIT 50", **params
+    )
+    return page[::-1]
 
 
 async def create(q: Queries, board: UUID, placement: UUID, body: str):

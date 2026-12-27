@@ -3,7 +3,7 @@ from uuid import UUID
 from app.api.common import Email, PublicStore, Store, Version, throttle
 from app.api.schemas import Board, BoardSnapshot, ColumnPatch, Member, Named
 from app.services import boards
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 router = APIRouter(prefix="/boards")
 
@@ -19,8 +19,10 @@ async def create(q: Store, data: Named) -> BoardSnapshot:
 
 
 @router.get("/{b}")
-async def snapshot(q: PublicStore, b: UUID) -> BoardSnapshot:
-    return await boards.snapshot(q, b)
+async def snapshot(q: PublicStore, b: UUID, request: Request) -> BoardSnapshot:
+    return await boards.snapshot(
+        q, b, discussions="authorization" not in request.headers
+    )
 
 
 @router.patch("/{b}")

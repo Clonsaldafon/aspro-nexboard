@@ -81,11 +81,12 @@ async def protect(request: Request, call_next):
                 "/api/v1/auth/register",
             }:
                 raise Problem(401, "unauthorized", "Ошибка авторизации")
-            allowed = (
-                {"scope", "q", "board_id", "limit", "offset"}
-                if request.method == "GET" and request.url.path == "/api/v1/tasks"
-                else set()
-            )
+            allowed = set()
+            if request.method == "GET":
+                if request.url.path == "/api/v1/tasks":
+                    allowed = {"scope", "q", "board_id", "limit", "offset"}
+                elif request.url.path.endswith("/comments"):
+                    allowed = {"before"}
             if set(request.query_params) - allowed:
                 raise invalid()
             if request.method not in {"GET", "HEAD"}:
