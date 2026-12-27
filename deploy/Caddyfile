@@ -1,5 +1,11 @@
-:80 {
-    @backend path /api/* /health/* /mcp
+{$SITE_ADDRESS::80} {
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy no-referrer
+        -Server
+    }
+    @backend path /api/* /health/* /mcp /mcp/*
     handle @backend {
         request_body {
             max_size 256KiB

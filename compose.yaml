@@ -19,7 +19,7 @@ services:
       - /bin/sh
       - -ec
       - |
-        if [ -z "$$POSTGRES_PASSWORD" ]; then
+        if [ -z "$$POSTGRES_PASSWORD" ] && [ -z "$${POSTGRES_PASSWORD_FILE:-}" ]; then
           test "$$APP_ENV" = local
           file=/run/nexboard/password
           if [ ! -s "$$file" ]; then

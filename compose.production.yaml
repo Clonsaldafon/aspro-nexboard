@@ -1,0 +1,36 @@
+# Use together with compose.yaml (Docker Compose >= 2.24.4).
+x-production: &production
+  APP_ENV: production
+  PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN to an HTTPS origin}
+  POSTGRES_PASSWORD: ""
+  POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+
+services:
+  db:
+    restart: unless-stopped
+    environment: *production
+    secrets: [db_password]
+  migrate:
+    environment: *production
+    secrets: [db_password]
+  api:
+    restart: unless-stopped
+    environment: *production
+    secrets: [db_password]
+  web:
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN to an HTTPS origin}
+    ports: !override
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+secrets:
+  db_password:
+    file: ${NEXBOARD_DB_SECRET:?Set NEXBOARD_DB_SECRET to an absolute file path}
+volumes:
+  caddy_data:
+  caddy_config:

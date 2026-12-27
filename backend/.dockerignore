@@ -2,6 +2,7 @@
 !app/**
 !tests/**
 !alembic.ini
+!pytest.ini
 !migrations/**
 !requirements.lock
 **/__pycache__
