@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from app.api import auth, boards, tasks, tokens
+from app.api import auth, boards, comments, tasks, tokens
 from app.db.config import settings
 from app.db.session import engine
 from app.mcp.server import lifespan, secured
@@ -34,6 +34,7 @@ app.include_router(auth.router, prefix="/api/v1")
 app.include_router(boards.router, prefix="/api/v1")
 app.include_router(tasks.router, prefix="/api/v1")
 app.include_router(tokens.router, prefix="/api/v1")
+app.include_router(comments.router, prefix="/api/v1")
 
 
 @app.get("/api/docs", include_in_schema=False)

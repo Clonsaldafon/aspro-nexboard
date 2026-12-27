@@ -6,6 +6,7 @@ import {
   Clock3,
   CornerDownLeft,
   Ellipsis,
+  MessageSquare,
   Minus,
   Plus,
   X,
@@ -20,6 +21,21 @@ export function Logo() {
       </svg>
       NEXBOARD
     </div>
+  )
+}
+
+export function CommentCount({ count }: { count: number }) {
+  if (!count) return null
+  return (
+    <span
+      className="commentCount"
+      role="img"
+      aria-label={`Комментариев: ${count}`}
+      title={`Комментариев: ${count}`}
+    >
+      <MessageSquare />
+      {count}
+    </span>
   )
 }
 export function ErrorText({ error }: { error?: Error | null }) {

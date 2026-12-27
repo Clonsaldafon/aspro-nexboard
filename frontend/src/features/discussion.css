@@ -1,0 +1,100 @@
+.commentCount {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #4b5a58;
+  flex: none;
+}
+.commentCount svg.lucide,
+.commentButtons svg.lucide {
+  width: 15px;
+  height: 15px;
+}
+.discussion h2,
+.commentHead,
+.commentActions,
+.commentButtons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.discussion select,
+.threadName {
+  width: 100%;
+  margin-bottom: 12px;
+  display: block;
+}
+.threadName {
+  font-size: 13px;
+  font-weight: 600;
+  color: #445952;
+}
+.comment {
+  display: flex;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.comment .avatar {
+  background: #dce9f9;
+  color: #235c9e;
+  flex: none;
+}
+.commentHead {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.commentHead strong {
+  font-weight: 600;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.commentHead time,
+.commentActions small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.commentContent {
+  flex: 1;
+  min-width: 0;
+}
+.commentContent p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  margin-top: 4px;
+}
+.commentButtons {
+  gap: 0;
+  margin-left: auto;
+}
+.commentButtons .icon {
+  width: 32px;
+  min-height: 32px;
+}
+.discussion form {
+  gap: 8px;
+  margin-top: 12px;
+}
+.discussion textarea {
+  resize: vertical;
+  min-height: 76px;
+  max-height: 300px;
+}
+.commentActions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.commentActions small {
+  margin-right: auto;
+}
+@media (max-width: 767px), (hover: none) {
+  .commentButtons .icon {
+    width: 44px;
+    min-height: 44px;
+  }
+  .commentActions small {
+    display: none;
+  }
+}

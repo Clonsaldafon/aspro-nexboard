@@ -306,6 +306,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/boards/{b}/placements/{p}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Discussion */
+        get: operations["discussion_api_v1_boards__b__placements__p__comments_get"];
+        put?: never;
+        /** Create Comment */
+        post: operations["create_comment_api_v1_boards__b__placements__p__comments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/boards/{b}/placements/{p}/comments/{comment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Comment */
+        delete: operations["delete_comment_api_v1_boards__b__placements__p__comments__comment__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Comment */
+        patch: operations["edit_comment_api_v1_boards__b__placements__p__comments__comment__patch"];
+        trace?: never;
+    };
     "/health/live": {
         parameters: {
             query?: never;
@@ -390,6 +426,8 @@ export interface components {
             task: components["schemas"]["TaskSummary"];
             /** Visible Board Count */
             visible_board_count: number;
+            /** Comment Count */
+            comment_count: number;
         };
         /** Column */
         Column: {
@@ -413,6 +451,29 @@ export interface components {
             name?: string | null;
             /** Before Column Id */
             before_column_id?: string | null;
+        };
+        /** Comment */
+        Comment: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Body */
+            body: string;
+            /** Author */
+            author: string;
+            /** Can Edit */
+            can_edit: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Updated At */
+            updated_at: string | null;
+            /** Version */
+            version: number;
         };
         /** Credentials */
         Credentials: {
@@ -512,6 +573,11 @@ export interface components {
             /** Email */
             email: string;
         };
+        /** Message */
+        Message: {
+            /** Body */
+            body: string;
+        };
         /** Move */
         Move: {
             /** Layout Version */
@@ -595,6 +661,13 @@ export interface components {
              * Format: uuid
              */
             task_id: string;
+        };
+        /** Revision */
+        Revision: {
+            /** Body */
+            body: string;
+            /** Version */
+            version: number;
         };
         /** Target */
         Target: {
@@ -1557,6 +1630,144 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discussion_api_v1_boards__b__placements__p__comments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                b: string;
+                p: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_comment_api_v1_boards__b__placements__p__comments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                b: string;
+                p: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Message"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_comment_api_v1_boards__b__placements__p__comments__comment__delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "if-match": string;
+            };
+            path: {
+                b: string;
+                p: string;
+                comment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_comment_api_v1_boards__b__placements__p__comments__comment__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                b: string;
+                p: string;
+                comment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Revision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"];
+                };
             };
             /** @description Validation Error */
             422: {

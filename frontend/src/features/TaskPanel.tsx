@@ -12,6 +12,7 @@ import {
   type Models,
 } from '../shared/api'
 import { Dialog, ErrorText, Menu } from '../shared/ui'
+import { Discussion } from './Discussion'
 
 export function AddPlacement({
   task,
@@ -151,7 +152,11 @@ function LocationRow({ p, taskKey }: { p: Models['Location']; taskKey: string })
           <button
             disabled={change.isPending}
             onClick={() => {
-              if (confirm(`Убрать ${taskKey} с доски «${p.board_name}»? Сама задача сохранится.`))
+              if (
+                confirm(
+                  `Убрать ${taskKey} с доски «${p.board_name}»? Обсуждение на этой доске удалится. Сама задача сохранится.`,
+                )
+              )
                 change.mutate('')
             }}
           >
@@ -335,6 +340,7 @@ function EditTask({
             Добавить на доску
           </button>
         )}
+        {locations.length > 0 && <Discussion locations={locations} current={current} />}
         <ErrorText error={remove.error || save.error} />
       </div>
       <footer>

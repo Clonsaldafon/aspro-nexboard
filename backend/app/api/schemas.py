@@ -71,6 +71,7 @@ class Card(BaseModel):
     placement: Placement
     task: TaskSummary
     visible_board_count: int
+    comment_count: int
 
 
 class Column(BaseModel):

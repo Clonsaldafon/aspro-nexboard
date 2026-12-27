@@ -32,6 +32,47 @@ async function setup(page: Page, peer: Page) {
   return { board, owner, member, path, first, add }
 }
 
+test('Обсуждения: отдельные ветки, автор, изменение и удаление в двух сессиях', async ({
+  page,
+  browser,
+}) => {
+  const peer = await browser.newPage()
+  const { first, owner } = await setup(page, peer)
+  const hidden = await post(page, 'boards', { name: 'Личные планы' })
+  await post(page, `boards/${hidden.id}/placements`, {
+    task_id: first.id,
+    column_id: hidden.columns[0].id,
+    layout_version: 1,
+  })
+  for (const p of [page, peer]) await p.getByText('Проверить макеты', { exact: true }).click()
+  await page.getByLabel('Доска обсуждения').selectOption({ label: 'Личные планы' })
+  await page.getByLabel('Новый комментарий').fill('Личная заметка')
+  await button(page, 'Отправить').click()
+  await expect(page.getByText('Личная заметка')).toBeVisible()
+  await page.getByLabel('Доска обсуждения').selectOption({ label: 'Редакция' })
+  await expect(page.getByText('Личная заметка')).toHaveCount(0)
+  await page.getByLabel('Новый комментарий').fill('Текст <b>без HTML</b>')
+  await button(page, 'Отправить').click()
+  const comments = peer.locator('.discussion')
+  await expect(comments).toContainText('Текст <b>без HTML</b>', { timeout: 2000 })
+  await expect(comments).toContainText(owner.email)
+  await expect(comments).not.toContainText('Личная заметка')
+  await expect(comments).not.toContainText('Личные планы')
+  await expect(button(peer, 'Изменить комментарий')).toHaveCount(0)
+  await expect(peer.getByLabel('Комментариев: 1')).toHaveCount(1)
+  await button(page, 'Изменить комментарий').click()
+  await page.getByLabel('Текст комментария').fill('Исправлено')
+  await button(page, 'Сохранить комментарий').click()
+  await expect(comments).toContainText('Исправлено', { timeout: 2000 })
+  page.once('dialog', (d) => d.accept())
+  await button(page, 'Удалить комментарий').click()
+  await expect(comments).not.toContainText('Исправлено', { timeout: 2000 })
+  await expect(peer.getByLabel('Комментариев: 1')).toHaveCount(0)
+  await page.getByLabel('Доска обсуждения').selectOption({ label: 'Личные планы' })
+  await expect(page.getByText('Личная заметка')).toBeVisible()
+  await peer.close()
+})
+
 test('Список: сортировка, поиск, быстрые изменения, панель и SSE', async ({ page, browser }) => {
   const peer = await browser.newPage()
   const { first } = await setup(page, peer)

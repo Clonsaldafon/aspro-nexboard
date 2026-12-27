@@ -199,7 +199,11 @@ function BoardView({ board }: { board: Board }) {
               <button
                 className="danger"
                 onClick={() => {
-                  if (confirm(`Удалить доску «${board.name}»? Задачи сохранятся.`))
+                  if (
+                    confirm(
+                      `Удалить доску «${board.name}»? Задачи сохранятся, обсуждения этой доски удалятся.`,
+                    )
+                  )
                     action.mutate(async () => {
                       await change(path, 'DELETE')
                       navigate('/inbox')

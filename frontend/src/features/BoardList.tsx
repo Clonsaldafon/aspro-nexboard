@@ -9,7 +9,7 @@ import {
   Minus,
 } from 'lucide-react'
 import { api, useAction, type Board, type Card } from '../shared/api'
-import { ErrorText } from '../shared/ui'
+import { CommentCount, ErrorText } from '../shared/ui'
 
 export type ViewProps = { board: Board; openTask: (id: string) => void }
 const fields = {
@@ -103,7 +103,8 @@ export function BoardList({ board, openTask }: ViewProps) {
                   <td className="listKey">{task.key}</td>
                   <td>
                     <button className="rowTitle" onClick={() => openTask(task.id)}>
-                      {task.title}
+                      <span>{task.title}</span>
+                      <CommentCount count={card.comment_count} />
                     </button>
                   </td>
                   <td>

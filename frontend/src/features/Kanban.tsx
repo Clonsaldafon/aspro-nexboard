@@ -12,7 +12,7 @@ import {
 } from '@dnd-kit/core'
 import { ArrowDown, ArrowUp, Check, CornerUpRight, Layers, Plus } from 'lucide-react'
 import { api, useAction, type Board, type Card, type Models } from '../shared/api'
-import { Dialog, ErrorText, Menu, Meta, QuickEntry } from '../shared/ui'
+import { CommentCount, Dialog, ErrorText, Menu, Meta, QuickEntry } from '../shared/ui'
 
 type Col = Models['Column']
 type Drop = { column: string; before: string | null }
@@ -71,6 +71,7 @@ function Face({ card }: { card: Card }) {
       <span className="cardTitle">{task.title}</span>
       <span className="cardLine">
         <Meta task={task} />
+        <CommentCount count={card.comment_count} />
         {count > 1 && (
           <span
             className="boardCount"

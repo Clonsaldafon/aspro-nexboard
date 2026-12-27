@@ -31,6 +31,7 @@ async def snapshot(q: Queries, board: UUID):
     for row in await q.rows(
         f"""
         SELECT p.id AS pid,p.column_id,p.position,t.id,t.title,t.number,t.priority,t.due_date,t.version,
+               (SELECT count(*) FROM comments c WHERE c.placement_id=p.id) AS comment_count,
                (SELECT count(*) FROM task_placements other
                 JOIN boards b ON b.id=other.board_id
                 WHERE other.task_id=t.id AND {BOARD_ACCESS}) AS visible_board_count
@@ -51,6 +52,7 @@ async def snapshot(q: Queries, board: UUID):
                 "task": summary(row),
                 "placement": placement,
                 "visible_board_count": row["visible_board_count"],
+                "comment_count": row["comment_count"],
             }
         )
     return dict(info, columns=list(by_id.values()))
