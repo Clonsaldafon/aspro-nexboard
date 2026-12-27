@@ -1,5 +1,7 @@
 import { test, expect, type Page, type Locator } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const headers = { 'X-Nexboard': '1' }
@@ -37,6 +39,81 @@ async function task(
 }
 const lanes = (page: Page) => page.locator('.columnHeader h3')
 const region = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
+
+// Destructive to connections: only run against the disposable gate project.
+if (process.env.NEXBOARD_RESTART_TEST === '1') {
+  test('SSE: перезапуск API, пропущенная запись и дальнейшая синхронизация', async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    test.setTimeout(50000)
+    expect(baseURL).toBe('http://localhost:13009')
+    expect(process.env.COMPOSE_PROJECT_NAME).toBe('nxgate1')
+    const compose = (...args: string[]) =>
+      promisify(execFile)('docker', [
+        'compose',
+        '--env-file',
+        '/dev/null',
+        '-p',
+        'nxgate1',
+        '-f',
+        '../compose.yaml',
+        ...args,
+      ])
+    expect((await compose('port', 'web', '80')).stdout.trim()).toBe('127.0.0.1:13009')
+    const { board, path } = await setup(page)
+    const peer = await browser.newPage()
+    const member = await account(peer)
+    await post(page, path + '/members', { email: member.email })
+    await task(page, board, 'До перерыва')
+    await peer.goto('/' + path)
+    await expect(peer.getByText('На связи', { exact: true })).toBeVisible()
+    await expect(peer.getByText('До перерыва')).toBeVisible()
+    let navigations = 0
+    peer.on('framenavigated', (frame) => {
+      if (frame === peer.mainFrame()) navigations++
+    })
+    let resume!: () => void
+    const released = new Promise<void>((resolve) => {
+      resume = resolve
+    })
+    let failed = false
+    peer.on('response', (resp) => {
+      if (resp.url().endsWith('/events') && resp.status() === 502) failed = true
+    })
+    await peer.route('**/api/v1/events', async (route) => {
+      if (failed) await released
+      await route.continue()
+    })
+    try {
+      await compose('stop', '-t', '1', 'api')
+      await expect.poll(() => failed, { timeout: 8500 }).toBe(true)
+    } finally {
+      await compose('start', '--wait', 'api')
+    }
+    try {
+      await task(page, board, 'Пропущено', 1)
+      await expect(peer.getByText('Пропущено')).toHaveCount(0)
+    } finally {
+      resume()
+    }
+    await expect(peer.getByText('На связи', { exact: true })).toBeVisible({ timeout: 12000 })
+    await expect(region(peer, 'В работе').getByText('Пропущено')).toBeVisible({ timeout: 2000 })
+    await expect(peer.getByText('До перерыва')).toBeVisible()
+    const snapshot = await (await page.request.get('/api/v1/' + path)).json()
+    const result = await page.request.patch(`/api/v1/${path}/columns/${board.columns[1].id}`, {
+      headers: { ...headers, Origin: baseURL!, 'If-Match': `"${snapshot.layout_version}"` },
+      data: { name: 'Работа после перезапуска' },
+    })
+    expect(result.status()).toBe(200)
+    await expect(region(peer, 'Работа после перезапуска').getByText('Пропущено')).toBeVisible({
+      timeout: 2000,
+    })
+    expect(navigations).toBe(0)
+    await peer.close()
+  })
+}
 async function drag(page: Page, from: Locator, to: Locator, ratio = 0.5) {
   const a = (await from.boundingBox())!
   const b = (await to.boundingBox())!

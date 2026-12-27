@@ -130,7 +130,9 @@ function useEvents() {
   const user = useUser()
   const [connected, set] = useState<boolean>()
   useEffect(() => {
-    const stream = new EventSource('/api/v1/events')
+    let stream: EventSource
+    let reconnect: number
+    let delay = 1000
     let timer: number
     const refresh = () => {
       clearTimeout(timer)
@@ -139,21 +141,33 @@ function useEvents() {
         await cache.invalidateQueries({ queryKey: [user.id] })
       }, 100)
     }
-    stream.addEventListener('ready', () => {
-      set(true)
-      refresh()
-    })
-    stream.addEventListener('invalidate', refresh)
-    stream.addEventListener('reset', () => {
-      cache.resetQueries({ queryKey: [user.id] })
-      cache.invalidateQueries({ queryKey: ['me'] })
-    })
-    stream.onerror = () => {
-      set(false)
-      cache.invalidateQueries({ queryKey: ['me'] })
+    function connect() {
+      stream = new EventSource('/api/v1/events')
+      stream.addEventListener('ready', () => {
+        delay = 1000
+        set(true)
+        // The stream only carries invalidations; reconcile writes missed offline.
+        refresh()
+      })
+      stream.addEventListener('invalidate', refresh)
+      stream.addEventListener('reset', () => {
+        cache.resetQueries({ queryKey: [user.id] })
+        cache.invalidateQueries({ queryKey: ['me'] })
+      })
+      stream.onerror = () => {
+        // A 502 during a restart can permanently close a native EventSource.
+        stream.close()
+        clearTimeout(timer)
+        set(false)
+        cache.invalidateQueries({ queryKey: ['me'] })
+        reconnect = window.setTimeout(connect, delay)
+        delay = Math.min(delay * 2, 5000)
+      }
     }
+    connect()
     return () => {
       clearTimeout(timer)
+      clearTimeout(reconnect)
       stream.close()
     }
   }, [user.id])
@@ -349,7 +363,7 @@ function App() {
     if (!user) cache.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' })
   }, [user])
   if (isPending) return <p className="loading">Загрузка…</p>
-  if (error)
+  if (error && !user)
     return (
       <div className="p-6">
         <ErrorText error={error} />
