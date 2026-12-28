@@ -6,6 +6,53 @@ def together(*operations):
         return sorted(r.status_code for r in pool.map(lambda fn: fn(), operations))
 
 
+def test_interval_contract_for_legacy_and_partial_updates(alice):
+    reversed_dates = {"start_date": "2028-03-01", "due_date": "2028-02-29"}
+    for fields in (
+        reversed_dates,
+        {"start_date": "2027-02-29"},
+        {"start_date": 86400},
+        {"start_date": "2028-02-29T00:00:00Z"},
+    ):
+        assert (
+            alice.post("tasks", json={"title": "Invalid", **fields}).status_code == 422
+        )
+    old = (
+        alice.post("tasks", json={"title": "Legacy", "due_date": "2028-02-29"})
+        .raise_for_status()
+        .json()
+    )
+    assert old["start_date"] is None
+    path = f"tasks/{old['id']}"
+    assert (
+        alice.patch(path, json={"version": 1, "start_date": "2028-03-01"}).status_code
+        == 422
+    )
+    assert alice.get(path).json() == old
+    same = (
+        alice.patch(path, json={"version": 1, "start_date": "2028-02-29"})
+        .raise_for_status()
+        .json()
+    )
+    assert same["start_date"] == same["due_date"]
+    assert (
+        alice.patch(path, json={"version": 1, "due_date": "2028-02-28"}).status_code
+        == 409
+    )
+    begin = (
+        alice.patch(path, json={"version": 2, "due_date": None})
+        .raise_for_status()
+        .json()
+    )
+    assert begin["start_date"] == "2028-02-29" and begin["due_date"] is None
+    cleared = (
+        alice.patch(path, json={"version": 3, "start_date": None})
+        .raise_for_status()
+        .json()
+    )
+    assert cleared["start_date"] is None and cleared["due_date"] is None
+
+
 def test_shared_interval_is_atomic_and_respects_revocation(alice, bob):
     shared, private = [
         alice.post("boards", json={"name": name}).json() for name in ("Team", "Private")
