@@ -6,6 +6,52 @@ def together(*operations):
         return sorted(r.status_code for r in pool.map(lambda fn: fn(), operations))
 
 
+def test_shared_interval_is_atomic_and_respects_revocation(alice, bob):
+    shared, private = [
+        alice.post("boards", json={"name": name}).json() for name in ("Team", "Private")
+    ]
+    member = bob.get("me").json()
+    members = f"boards/{shared['id']}/members"
+    alice.post(members, json={"email": member["email"]}).raise_for_status()
+    task = alice.post(
+        "tasks", json={"title": "Release", "due_date": "2028-03-01"}
+    ).json()
+    path = f"tasks/{task['id']}"
+    for b in (shared, private):
+        alice.post(
+            f"boards/{b['id']}/placements",
+            json={
+                "task_id": task["id"],
+                "column_id": b["columns"][0]["id"],
+                "layout_version": 1,
+            },
+        ).raise_for_status()
+    assert together(
+        lambda: alice.patch(path, json={"version": 1, "due_date": "2028-02-28"}),
+        lambda: bob.patch(path, json={"version": 1, "start_date": "2028-02-29"}),
+    ) == [200, 409]
+    latest = bob.get(path).json()
+    assert latest["version"] == 2
+    assert len(latest["placements"]) == 1
+    assert (latest["start_date"], latest["due_date"]) in [
+        (None, "2028-02-28"),
+        ("2028-02-29", "2028-03-01"),
+    ]
+    new = {"start_date": "2028-02-29", "due_date": "2028-03-03"}
+    bob.patch(path, json={"version": 2, **new}).raise_for_status()
+    for b in (shared, private):
+        snapshot = alice.get(f"boards/{b['id']}").json()
+        assert snapshot["layout_version"] == 2
+        assert new.items() <= snapshot["columns"][0]["cards"][0]["task"].items()
+    alice.delete(members + "/" + member["id"]).raise_for_status()
+    assert (
+        bob.patch(path, json={"version": 3, "start_date": "2029-01-01"}).status_code
+        == 404
+    )
+    assert bob.get(path).status_code == 404
+    assert alice.get(path).json()["version"] == 3
+
+
 def test_independent_moves_and_shared_fields(alice):
     task = alice.post("tasks", json={"title": "Одна задача"}).json()
     url = "tasks/" + task["id"]

@@ -44,6 +44,7 @@ class NewTask(Input):
     title: Title
     description: Description = ""
     priority: Priority = "normal"
+    start_date: DueDate | None = None
     due_date: DueDate | None = None
     placement: Target | None = None
 
@@ -53,11 +54,15 @@ class TaskPatch(Input):
     title: Title | None = None
     description: Description | None = None
     priority: Priority | None = None
+    start_date: DueDate | None = None
     due_date: DueDate | None = None
 
     @model_validator(mode="after")
     def reject_nulls(self):
-        if any(getattr(self, k) is None for k in self.model_fields_set - {"due_date"}):
+        if any(
+            getattr(self, k) is None
+            for k in self.model_fields_set - {"due_date", "start_date"}
+        ):
             raise ValueError()
         return self
 

@@ -80,6 +80,9 @@ class Queries:
 
 def summary(row):
     return {
-        **{k: row[k] for k in ("id", "title", "priority", "due_date", "version")},
+        **{
+            k: row[k]
+            for k in ("id", "title", "priority", "start_date", "due_date", "version")
+        },
         "key": f"NX-{row['number']:03d}",
     }

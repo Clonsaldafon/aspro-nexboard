@@ -48,6 +48,7 @@ class TaskSummary(BaseModel):
     key: str
     title: str
     priority: Priority
+    start_date: date | None
     due_date: date | None
     version: int
 

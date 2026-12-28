@@ -613,6 +613,8 @@ export interface components {
              * @enum {string}
              */
             priority: "low" | "normal" | "high";
+            /** Start Date */
+            start_date?: string | null;
             /** Due Date */
             due_date?: string | null;
             placement?: components["schemas"]["Target"] | null;
@@ -701,6 +703,8 @@ export interface components {
              * @enum {string}
              */
             priority: "low" | "normal" | "high";
+            /** Start Date */
+            start_date: string | null;
             /** Due Date */
             due_date: string | null;
             /** Version */
@@ -738,6 +742,8 @@ export interface components {
             description?: string | null;
             /** Priority */
             priority?: ("low" | "normal" | "high") | null;
+            /** Start Date */
+            start_date?: string | null;
             /** Due Date */
             due_date?: string | null;
         };
@@ -757,6 +763,8 @@ export interface components {
              * @enum {string}
              */
             priority: "low" | "normal" | "high";
+            /** Start Date */
+            start_date: string | null;
             /** Due Date */
             due_date: string | null;
             /** Version */

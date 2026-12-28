@@ -90,9 +90,20 @@ def test_sdk_discovery_and_writes(alice, mode):
             assert (await call("list_boards"))["items"][0]["id"] == b
             snapshot = await call("get_board", board_id=b)
             assert "cards" not in snapshot["columns"][0]
-            row = await call("create_task", title="Inbox", due_date="2026-12-30")
+            row = await call(
+                "create_task",
+                title="Inbox",
+                start_date="2026-12-28",
+                due_date="2026-12-30",
+            )
             t = row["id"]
+            assert row["start_date"] == "2026-12-28"
+            backwards = await client.call_tool(
+                "update_task", {"task_id": t, "version": 1, "due_date": "2026-12-27"}
+            )
+            assert backwards.is_error
             update = await call("update_task", task_id=t, version=1, title="Updated")
+            assert update["start_date"] == "2026-12-28"
             assert update["due_date"] == "2026-12-30"
             assert (await call("update_task", task_id=t, version=2, due_date=None))[
                 "due_date"
@@ -105,6 +116,7 @@ def test_sdk_discovery_and_writes(alice, mode):
                 layout_version=1,
             )
             page = await call("search_tasks", board_id=b, q=row["key"])
+            assert page["items"][0]["start_date"] == "2026-12-28"
             p = page["items"][0]["placement"]["id"]
             assert p == placed["placement"]["id"]
             move = {

@@ -1,10 +1,18 @@
 import re
+from datetime import date
 from uuid import UUID
 
 from app.db.queries import BOARD_ACCESS, TASK_ACCESS, Queries, summary
 from app.realtime.events import notify
 from app.services import placements
-from app.services.errors import forbidden, invalid, stale
+from app.services.errors import Problem, forbidden, invalid, stale
+
+
+def validate_dates(start: date | None, due: date | None) -> None:
+    if start and due and start > due:
+        raise Problem(
+            422, "validation_error", "Дата начала не может быть позже срока выполнения"
+        )
 
 
 async def search(
@@ -41,7 +49,7 @@ async def search(
                            WHERE p.task_id=t.id AND p.board_id=:b) AS placement"""
     rows = await q.rows(
         f"""
-        SELECT t.id,t.number,t.title,t.priority,t.due_date,t.version {projection} FROM tasks t
+        SELECT t.id,t.number,t.title,t.priority,t.start_date,t.due_date,t.version {projection} FROM tasks t
         WHERE {" AND ".join(filters)}
         ORDER BY t.created_at DESC,t.id DESC LIMIT :limit OFFSET :offset
     """,
@@ -79,14 +87,15 @@ async def detail(q: Queries, task: UUID):
 
 
 async def create(q: Queries, fields: dict, target: dict | None):
+    validate_dates(fields["start_date"], fields["due_date"])
     if target:
         board, column = target["board_id"], target["column_id"]
         await q.board(board, lock=True)
         await placements.check_column(q, board, column)
     row = await q.one(
         """
-        INSERT INTO tasks(owner_id,title,description,priority,due_date)
-        VALUES (:actor,:title,:description,:priority,:due_date) RETURNING id
+        INSERT INTO tasks(owner_id,title,description,priority,start_date,due_date)
+        VALUES (:actor,:title,:description,:priority,:start_date,:due_date) RETURNING id
     """,
         **fields,
     )
@@ -101,9 +110,20 @@ async def update(q: Queries, task: UUID, version: int, changes: dict):
         f"SELECT t.id FROM tasks t WHERE t.id=:t AND {TASK_ACCESS} FOR UPDATE", t=task
     )
     # Recheck access after waiting. Only known mutable fields may enter SQL.
+    if changes.keys() & {"start_date", "due_date"}:
+        current = await q.one(
+            f"SELECT t.start_date,t.due_date,t.version FROM tasks t WHERE t.id=:t AND {TASK_ACCESS}",
+            t=task,
+        )
+        if current["version"] != version:
+            raise stale()
+        validate_dates(
+            changes.get("start_date", current["start_date"]),
+            changes.get("due_date", current["due_date"]),
+        )
     fields = [
         f"{k}=:{k}"
-        for k in ("title", "description", "priority", "due_date")
+        for k in ("title", "description", "priority", "start_date", "due_date")
         if k in changes
     ]
     if not fields:

@@ -148,16 +148,18 @@ async def create_task(
     title: Title,
     description: Description = "",
     priority: Priority = "normal",
+    start_date: DueDate | None = None,
     due_date: DueDate | None = None,
     placement: Target | None = None,
 ):
-    """Создать задачу во входящих или в конце колонки с placement={board_id,column_id}."""
+    """Создать задачу во входящих или с placement={board_id,column_id}. Даты YYYY-MM-DD, start_date ≤ due_date."""
 
     async def create(q):
         data = NewTask(
             title=title,
             description=description,
             priority=priority,
+            start_date=start_date,
             due_date=due_date,
             placement=placement,
         )
@@ -176,9 +178,10 @@ async def update_task(
     title: Title | None = None,
     description: Description | None = None,
     priority: Priority | None = None,
+    start_date: DueDate | None = None,
     due_date: DueDate | None = None,
 ):
-    """Изменить только переданные общие поля по version задачи. due_date=null снимает срок."""
+    """Изменить общие поля по version. start_date ≤ due_date, null снимает соответствующую дату."""
 
     async def update(q):
         supplied = ctx.request_context.params["arguments"]

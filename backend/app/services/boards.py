@@ -30,7 +30,7 @@ async def snapshot(q: Queries, board: UUID, *, discussions: bool = True):
     by_id = {col["id"]: dict(col, cards=[]) for col in info["columns"]}
     for row in await q.rows(
         f"""
-        SELECT p.id AS pid,p.column_id,p.position,t.id,t.title,t.number,t.priority,t.due_date,t.version,
+        SELECT p.id AS pid,p.column_id,p.position,t.id,t.title,t.number,t.priority,t.start_date,t.due_date,t.version,
                CASE WHEN :discussions THEN (SELECT count(*) FROM comments c WHERE c.placement_id=p.id) END AS comment_count,
                (SELECT count(*) FROM task_placements other
                 JOIN boards b ON b.id=other.board_id
