@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native'
 import { router } from 'expo-router'
-import { CalendarDays, Layers, ArrowRightLeft } from 'lucide-react-native'
+import { CalendarDays, Layers, ArrowRightLeft, MessageSquare } from 'lucide-react-native'
 import type { M } from './api'
 import { Priority } from './Priority'
 import { Icon, s, c } from './ui'
@@ -17,6 +17,7 @@ export function TaskCard({
   const date = task.due_date
   const late = date && new Date(date + 'T23:59:59') < new Date()
   const count = card?.visible_board_count ?? 0
+  const comments = card?.comment_count ?? 0
   return (
     <View style={[s.card, { padding: 0, marginBottom: 10, gap: 0, boxShadow: '0 2px 0 #E7EAE5' }]}>
       <Pressable
@@ -31,8 +32,14 @@ export function TaskCard({
         <Text numberOfLines={5} style={[s.text, { fontWeight: '600', fontSize: 17, lineHeight: 24 }]}>
           {task.title}
         </Text>
-        {(date || count > 1) && (
-          <View style={s.row}>
+        {(date || count > 1 || comments > 0) && (
+          <View style={[s.row, { flexWrap: 'wrap' }]}>
+            {comments > 0 && (
+              <>
+                <MessageSquare size={16} color={c.muted} />
+                <Text style={s.muted}>{comments}</Text>
+              </>
+            )}
             {date && (
               <>
                 <CalendarDays size={16} color={late ? c.red : c.muted} />

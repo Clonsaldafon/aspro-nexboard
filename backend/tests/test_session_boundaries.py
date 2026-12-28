@@ -110,6 +110,8 @@ def test_mobile_sharing_and_revocation_hide_placements_and_threads(alice):
         assert len(native.get(detail).json()["placements"]) == 1
         native.post(thread, json={"body": "Hello"}).raise_for_status()
         assert alice.get(thread).json()[0]["body"] == "Hello"
+        card = native.get(url).json()["columns"][0]["cards"][0]
+        assert card["comment_count"] == 1
         with native.stream("GET", "events", timeout=4) as stream:
             lines = stream.iter_lines()
             assert [next(lines) for _ in range(3)] == ["event: ready", "data: {}", ""]

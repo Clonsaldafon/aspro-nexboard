@@ -9,7 +9,7 @@ import { HttpError, type M, newCache, request, sessionKey, SessionContext, useSy
 import { Button, c, s } from '../src/ui'
 import { Login } from '../src/Login'
 
-type Credentials = { token: string; user: M['User'] }
+type Credentials = M['MobileSession']
 export default function Layout() {
   const [auth, setAuth] = useState<Credentials | null>(null)
   const [restoring, setRestoring] = useState(true)
@@ -140,6 +140,7 @@ export default function Layout() {
               <Stack.Screen name="board" />
               <Stack.Screen name="settings" />
               <Stack.Screen name="task" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="comments" options={{ presentation: 'modal' }} />
             </Stack>
           </QueryClientProvider>
         </SessionContext.Provider>

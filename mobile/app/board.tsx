@@ -1,17 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
-import { FlatList, Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native'
+import {
+  FlatList,
+  Modal,
+  Pressable,
+  ScrollView,
+  SectionList,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Plus, Settings2, X } from 'lucide-react-native'
+import { Columns3, List, Plus, Settings2, X } from 'lucide-react-native'
 import { type M, useData, useWrite } from '../src/api'
 import { Button, Header, Icon, s, c, State } from '../src/ui'
 import { TaskCard } from '../src/TaskCard'
+import { Priority } from '../src/Priority'
 
 const colors = ['#58666F', '#235C9E', '#865217', '#1B7459']
 export default function Board() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const query = useData<M['BoardSnapshot']>(`boards/${encodeURIComponent(id)}`)
   const board = query.data
+  const [list, setList] = useState(false)
   return (
     <View style={s.grow}>
       <Header
@@ -19,18 +30,79 @@ export default function Board() {
         action={
           board &&
           !query.error && (
-            <Icon
-              light
-              label="Настройки и доступ"
-              icon={Settings2}
-              onPress={() => router.push({ pathname: '/settings', params: { id: board.id } })}
-            />
+            <View style={s.row}>
+              <Icon
+                light
+                icon={list ? Columns3 : List}
+                label={list ? 'Показать канбан' : 'Показать список'}
+                onPress={() => setList(!list)}
+              />
+              <Icon
+                light
+                label="Настройки и доступ"
+                icon={Settings2}
+                onPress={() => router.push({ pathname: '/settings', params: { id: board.id } })}
+              />
+            </View>
           )
         }
       />
       <State query={query} />
-      {board && !query.error && <Kanban board={board} />}
+      {board && !query.error && (list ? <TaskList board={board} /> : <Kanban board={board} />)}
     </View>
+  )
+}
+function TaskList({ board }: { board: M['BoardSnapshot'] }) {
+  const { bottom } = useSafeAreaInsets()
+  return (
+    <SectionList
+      sections={board.columns.map((col) => ({
+        key: col.id,
+        name: col.name,
+        data: col.cards,
+        color: colors[col.color_index % 4],
+      }))}
+      keyExtractor={(item) => item.placement.id}
+      stickySectionHeadersEnabled
+      contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24 }}
+      renderSectionHeader={({ section }) => (
+        <View style={[s.row, { backgroundColor: c.canvas, paddingVertical: 4 }]}>
+          <Text style={[s.title, s.grow, { color: section.color }]}>{section.name}</Text>
+          <Text style={s.muted}>{section.data.length}</Text>
+          <Icon
+            icon={Plus}
+            label={'Добавить в ' + section.name}
+            onPress={() =>
+              router.push({ pathname: '/task', params: { board: board.id, col: section.key } })
+            }
+          />
+        </View>
+      )}
+      renderItem={({ item }) => (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/task', params: { id: item.task.id } })}
+          style={({ pressed }) => [
+            s.row,
+            {
+              backgroundColor: pressed ? '#E9EDE9' : 'white',
+              padding: 13,
+              borderBottomWidth: 1,
+              borderColor: c.line,
+              minHeight: 58,
+            },
+          ]}
+        >
+          <View style={[s.grow, { gap: 3 }]}>
+            <Text style={s.muted}>{item.task.key}</Text>
+            <Text style={s.text} numberOfLines={3}>
+              {item.task.title}
+            </Text>
+          </View>
+          <Priority value={item.task.priority} />
+        </Pressable>
+      )}
+    />
   )
 }
 function Kanban({ board }: { board: M['BoardSnapshot'] }) {
@@ -46,7 +118,11 @@ function Kanban({ board }: { board: M['BoardSnapshot'] }) {
     0,
     columns.findIndex((item) => item.id === selected),
   )
-  const [moving, move] = useState<M['Card'] | null>(null)
+  const [movingId, move] = useState<string | null>(null)
+  // Only render information still present in the authorized snapshot.
+  const moving = movingId
+    ? columns.flatMap((column) => column.cards).find((card) => card.placement.id === movingId)
+    : undefined
   const write = useWrite()
   const version = useRef(board.layout_version)
   useEffect(() => {
@@ -143,7 +219,7 @@ function Kanban({ board }: { board: M['BoardSnapshot'] }) {
                   card={item}
                   move={() => {
                     version.current = board.layout_version
-                    move(item)
+                    move(item.placement.id)
                   }}
                 />
               )}

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Alert, Pressable, Text, View } from 'react-native'
-import { useLocalSearchParams } from 'expo-router'
-import { Check, ChevronDown, Columns3, Pencil, Plus, Trash2 } from 'lucide-react-native'
+import { router, useLocalSearchParams } from 'expo-router'
+import { Check, ChevronDown, Columns3, MessageSquare, Pencil, Plus, Trash2 } from 'lucide-react-native'
 import { type M, useData, useWrite } from '../src/api'
-import { Button, Field, Screen, State, back, c, s } from '../src/ui'
+import { Button, Field, Icon, Screen, State, back, c, s } from '../src/ui'
 import { Priority } from '../src/Priority'
 
 type Task = M['TaskDetail']
@@ -66,7 +66,7 @@ function Body({ task }: { task: Task }) {
       <Text style={s.title}>Размещения</Text>
       {task.placements.length === 0 && <Text style={s.muted}>Во входящих</Text>}
       {task.placements.map((location) => (
-        <Location key={location.id} task={task} location={location} />
+        <Location key={location.id} location={location} />
       ))}
       {task.can_place &&
         (add ? (
@@ -81,7 +81,7 @@ function Body({ task }: { task: Task }) {
           label="Удалить задачу"
           disabled={pending}
           onPress={() =>
-            Alert.alert('Удалить задачу со всех досок?', task.title, [
+            Alert.alert('Удалить задачу со всех досок?', 'Это действие нельзя отменить.', [
               { text: 'Отмена', style: 'cancel' },
               {
                 text: 'Удалить',
@@ -207,7 +207,7 @@ function Form({
     </View>
   )
 }
-function Location({ location: p, task }: { location: M['Location']; task: Task }) {
+function Location({ location: p }: { location: M['Location'] }) {
   const [open, toggle] = useState(false)
   const { run, pending } = useWrite()
   const url = `boards/${p.board_id}/placements/${p.id}`
@@ -216,6 +216,13 @@ function Location({ location: p, task }: { location: M['Location']; task: Task }
       <View style={s.row}>
         <Columns3 color={c.muted} size={20} />
         <Text style={[s.title, s.grow]}>{p.board_name}</Text>
+        <Icon
+          icon={MessageSquare}
+          label={'Комментарии: ' + p.board_name}
+          onPress={() =>
+            router.push({ pathname: '/comments', params: { board: p.board_id, placement: p.id } })
+          }
+        />
       </View>
       <Button kind="quiet" label={p.column_name} icon={ChevronDown} onPress={() => toggle(!open)} />
       {open && (
@@ -243,7 +250,7 @@ function Location({ location: p, task }: { location: M['Location']; task: Task }
             disabled={pending}
             kind="danger"
             onPress={() =>
-              Alert.alert('Снять с доски?', `${task.title} · ${p.board_name}`, [
+              Alert.alert('Снять с доски?', 'Обсуждение на этой доске будет удалено.', [
                 { text: 'Отмена', style: 'cancel' },
                 {
                   text: 'Снять',

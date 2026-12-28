@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react-native'
 import { type M, request, server } from './api'
 import { Button, Field, Logo, c, s } from './ui'
 
-type Auth = { token: string; user: M['User'] }
+type Auth = M['MobileSession']
 export function Login({ enter }: { enter: (auth: Auth) => Promise<void> }) {
   const [register, toggle] = useState(false)
   const [email, setEmail] = useState('')

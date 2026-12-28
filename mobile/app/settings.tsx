@@ -116,7 +116,7 @@ function SettingsBody({ board: b }: { board: M['BoardSnapshot'] }) {
                   label="Удалить колонку"
                   disabled={pending}
                   onPress={() =>
-                    confirm('Удалить колонку?', col.name, () =>
+                    confirm('Удалить колонку?', 'Удалить можно только пустую колонку.', () =>
                       run(target, 'DELETE', undefined, version, () => set(null)),
                     )
                   }
@@ -151,7 +151,7 @@ function SettingsBody({ board: b }: { board: M['BoardSnapshot'] }) {
                   disabled={pending}
                   label={`Отозвать доступ ${member.email}`}
                   onPress={() =>
-                    confirm('Отозвать доступ?', member.email, () =>
+                    confirm('Отозвать доступ?', 'Участник больше не увидит эту доску.', () =>
                       run(`${url}/members/${member.id}`, 'DELETE'),
                     )
                   }
@@ -188,10 +188,8 @@ function SettingsBody({ board: b }: { board: M['BoardSnapshot'] }) {
           icon={Trash2}
           disabled={pending}
           onPress={() =>
-            confirm(
-              'Удалить доску?',
-              `«${b.name}» и её колонки будут удалены. Сами задачи сохранятся.`,
-              () => run(url, 'DELETE', undefined, version, () => router.dismissAll()),
+            confirm('Удалить доску?', 'Колонки будут удалены. Сами задачи сохранятся.', () =>
+              run(url, 'DELETE', undefined, version, () => router.dismissAll()),
             )
           }
         />
