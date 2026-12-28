@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 passwords = PasswordHash.recommended()
 dummy = passwords.hash(secrets.token_urlsafe())
 capacity = asyncio.Semaphore(4)
+MOBILE = "mobile:"
 
 
 def digest(secret: str) -> str:
@@ -37,7 +38,9 @@ async def identify(db: AsyncSession, secret: str):
     return row
 
 
-async def authenticate(db: AsyncSession, email: str, password: str, register: bool):
+async def authenticate(
+    db: AsyncSession, email: str, password: str, register: bool, *, mobile: bool = False
+):
     async with capacity:
         if register:
             hashed = await asyncio.to_thread(passwords.hash, password)
@@ -71,7 +74,7 @@ async def authenticate(db: AsyncSession, email: str, password: str, register: bo
         INSERT INTO sessions(user_id,secret_hash,expires_at)
         VALUES (:id,:hash,now()+interval '7 days')
     """),
-        {"id": user_id, "hash": digest(secret)},
+        {"id": user_id, "hash": digest(MOBILE + secret if mobile else secret)},
     )
     return {"id": user_id, "email": email}, secret
 

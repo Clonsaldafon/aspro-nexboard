@@ -1,13 +1,24 @@
 from datetime import datetime
 from uuid import UUID
 
-from app.api.common import Store
+from app.api.common import Secret, Store, is_mobile
 from app.api.schemas import Named
 from app.services import tokens
-from fastapi import APIRouter
+from app.services.errors import forbidden
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-router = APIRouter(prefix="/tokens", tags=["Личные токены · только веб-сессия"])
+
+def web_only(secret: Secret):
+    if is_mobile(secret):
+        raise forbidden()
+
+
+router = APIRouter(
+    prefix="/tokens",
+    tags=["Личные токены · только веб-сессия"],
+    dependencies=[Depends(web_only)],
+)
 
 
 class Token(BaseModel):

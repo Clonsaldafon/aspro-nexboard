@@ -22,8 +22,10 @@ app = FastAPI(
     lifespan=lifespan,
     description="""Для внешнего клиента: создайте личный токен в разделе «ИИ-агенты».
 В Authorize вставьте значение токена без слова Bearer. Доступны /me, чтение досок,
-задачи и размещения. Остальные операции требуют cookie-сессии; для записи также
-точный Origin и X-Nexboard: 1. Версии раскладки и задачи независимы.
+задачи и размещения. Для веб-записи с cookie нужны точный Origin и X-Nexboard: 1.
+Мобильный вход: POST /mobile/login или /mobile/register с X-Nexboard: 1 без Origin,
+затем Authorization: Mobile <token>. Управление PAT — только через веб-сессию.
+Версии раскладки и задачи независимы.
 Для If-Match используйте номер в двойных кавычках, например `"7"`.
 При 409 перечитайте объект. Недоступные объекты возвращают 404.""",
     docs_url=None,
@@ -76,10 +78,24 @@ async def protect(request: Request, call_next):
     try:
         if request.url.path.startswith("/api/v1/"):
             bearer = "authorization" in headers
-            if bearer and request.url.path.rstrip("/") in {
-                "/api/v1/auth/login",
-                "/api/v1/auth/register",
-            }:
+            mobile_entry = request.url.path.rstrip("/") in {
+                "/api/v1/mobile/login",
+                "/api/v1/mobile/register",
+            }
+            if mobile_entry and (
+                "origin" in headers
+                or "cookie" in headers
+                or headers.get("x-nexboard") != "1"
+            ):
+                raise forbidden()
+            if bearer and (
+                mobile_entry
+                or request.url.path.rstrip("/")
+                in {
+                    "/api/v1/auth/login",
+                    "/api/v1/auth/register",
+                }
+            ):
                 raise Problem(401, "unauthorized", "Ошибка авторизации")
             allowed = set()
             if request.method == "GET":
@@ -90,9 +106,13 @@ async def protect(request: Request, call_next):
             if set(request.query_params) - allowed:
                 raise invalid()
             if request.method not in {"GET", "HEAD"}:
-                if not bearer and (
-                    headers.get("origin") != settings.public_origin
-                    or headers.get("x-nexboard") != "1"
+                if (
+                    not bearer
+                    and not mobile_entry
+                    and (
+                        headers.get("origin") != settings.public_origin
+                        or headers.get("x-nexboard") != "1"
+                    )
                 ):
                     raise forbidden()
                 if (
@@ -113,7 +133,11 @@ async def protect(request: Request, call_next):
         response = await error(request, Problem(500, "internal", "Ошибка сервера"))
     response.headers["Cache-Control"] = "no-store"
     if response.status_code == 401 and "authorization" in headers:
-        response.headers["WWW-Authenticate"] = "Bearer"
+        response.headers["WWW-Authenticate"] = (
+            "Mobile"
+            if headers["authorization"].lower().startswith("mobile ")
+            else "Bearer"
+        )
     logging.getLogger("uvicorn.error").info(
         "%s %s %s %.1fms",
         request.state.request_id,

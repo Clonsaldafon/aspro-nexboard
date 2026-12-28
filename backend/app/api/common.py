@@ -1,4 +1,5 @@
 from collections import defaultdict, deque
+from re import fullmatch
 from time import monotonic
 from typing import Annotated
 from uuid import UUID
@@ -10,7 +11,12 @@ from app.realtime.events import publish
 from app.services import auth, tokens
 from app.services.errors import Problem, forbidden
 from fastapi import Depends, Header, Request
-from fastapi.security import APIKeyCookie, HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import (
+    APIKeyCookie,
+    APIKeyHeader,
+    HTTPAuthorizationCredentials,
+    HTTPBearer,
+)
 from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -58,11 +64,47 @@ async def transaction(request: Request):
 
 
 Db = Annotated[AsyncSession, Depends(transaction, scope="function")]
-Secret = Annotated[str | None, Depends(APIKeyCookie(name=cookie, auto_error=False))]
+
+
+def session_secret(
+    request: Request,
+    web: Annotated[str | None, Depends(APIKeyCookie(name=cookie, auto_error=False))],
+    header: Annotated[
+        str | None,
+        Depends(
+            APIKeyHeader(
+                name="Authorization",
+                scheme_name="MobileSession",
+                auto_error=False,
+                description="Mobile <token> из /mobile/login или /mobile/register",
+            )
+        ),
+    ],
+):
+    # The internal domain separator must never be accepted from the cookie jar.
+    if web and web.startswith(auth.MOBILE):
+        raise Problem(401, "unauthorized", "Ошибка авторизации")
+    if header and header.lower().startswith("mobile "):
+        token = header[7:]
+        if (
+            cookie in request.cookies
+            or len(request.headers.getlist("authorization")) != 1
+            or not fullmatch(r"[a-zA-Z0-9_-]{43}", token)
+        ):
+            raise Problem(401, "unauthorized", "Ошибка авторизации")
+        return auth.MOBILE + token
+    return web
+
+
+Secret = Annotated[str | None, Depends(session_secret)]
+
+
+def is_mobile(secret: str | None) -> bool:
+    return bool(secret and secret.startswith(auth.MOBILE))
 
 
 async def current(request: Request, db: Db, secret: Secret):
-    if "authorization" in request.headers:
+    if "authorization" in request.headers and not is_mobile(secret):
         await tokens.identify(db, request.headers)
         raise forbidden()
     return User.model_validate(await auth.identify(db, secret or ""))
@@ -80,7 +122,7 @@ async def public_actor(
         Depends(HTTPBearer(auto_error=False, scheme_name="PersonalAccessToken")),
     ],
 ):
-    if "authorization" in request.headers:
+    if "authorization" in request.headers and not is_mobile(secret):
         return User.model_validate(await tokens.identify(db, request.headers))
     return await current(request, db, secret)
 
@@ -107,10 +149,11 @@ Store = Annotated[Queries, Depends(store)]
 Version = Annotated[int, Depends(version)]
 
 
-def throttle(request: Request):
+async def throttle(request: Request):
+    # No await between pruning, checking and recording on the API event loop.
     key = (
         request.headers.get("X-Real-IP", request.client.host),
-        request.scope["route"].path,
+        request.scope["route"].path.replace("/mobile/", "/auth/"),
     )
     now = monotonic()
     queue = attempts[key]

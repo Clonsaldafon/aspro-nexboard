@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 router = APIRouter(
     prefix="/boards/{b}/placements/{p}/comments",
-    tags=["Обсуждения размещений · только веб-сессия"],
+    tags=["Обсуждения размещений · пользовательская сессия"],
 )
 
 
