@@ -101,7 +101,7 @@ export function BoardCalendar({ board, openTask }: ViewProps) {
     update.reset()
     show(undefined)
     pick(entry)
-    setDue(entry.card.task.due_date ?? active)
+    setDue(entry.card.task.due_date ?? entry.card.task.start_date ?? active)
   }
   const agenda = (day: string) => (
     <Agenda
@@ -260,13 +260,14 @@ export function BoardCalendar({ board, openTask }: ViewProps) {
               <input
                 type="date"
                 required
-                min="1000-01-01"
+                min={picking.card.task.start_date ?? '1000-01-01'}
                 max="9999-12-31"
                 data-focus
                 value={due}
                 onChange={(e) => setDue(e.target.value)}
               />
             </label>
+            {picking.card.task.start_date && <p>Дата начала: {picking.card.task.start_date}</p>}
             <p>Срок изменится на всех досках задачи.</p>
             <ErrorText error={update.error} />
             <footer>

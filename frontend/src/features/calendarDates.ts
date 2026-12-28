@@ -1,4 +1,4 @@
-// Календарные утилиты месяца для UI календаря.
+// Общие даты календаря и диаграммы Ганта.
 // Все вычисления только в UTC, без зависимости от локального часового пояса.
 
 const MONTH_RE = /^(\d{4})-(\d{2})$/
@@ -12,10 +12,16 @@ function parseMonth(month: string): { year: number; month: number } {
   return { year, month: mon }
 }
 
-function isoWeekday(msUtc: number): number {
-  // 1 = понедельник ... 7 = воскресенье
-  const dow = new Date(msUtc).getUTCDay() // 0 = воскресенье
-  return dow === 0 ? 7 : dow
+export const millisecondsPerDay = 86_400_000
+export function dayNumber(iso: string) {
+  return Date.parse(iso + 'T00:00:00Z') / millisecondsPerDay
+}
+export function isoDay(day: number) {
+  return new Date(day * millisecondsPerDay).toISOString().split('T')[0]
+}
+export function monday(day: number) {
+  const weekday = new Date(day * millisecondsPerDay).getUTCDay() || 7
+  return day - weekday + 1
 }
 
 /**
@@ -24,18 +30,10 @@ function isoWeekday(msUtc: number): number {
  * Включает даты соседних месяцев.
  */
 export function monthDays(month: string): string[] {
-  const { year, month: mon } = parseMonth(month)
-  const lastDay = new Date(Date.UTC(year, mon, 0)).getUTCDate()
-
-  const startOffset = isoWeekday(Date.UTC(year, mon - 1, 1)) - 1 // дней назад от 1-го
-  const totalDays = startOffset + lastDay + (7 - isoWeekday(Date.UTC(year, mon - 1, lastDay)))
-
-  const days: string[] = []
-  for (let i = 0; i < totalDays; i++) {
-    const d = new Date(Date.UTC(year, mon - 1, 1 - startOffset + i))
-    days.push(d.toISOString().split('T')[0])
-  }
-  return days
+  const start = monday(dayNumber(month + '-01'))
+  const last =
+    month === '9999-12' ? dayNumber('9999-12-31') : dayNumber(shiftMonth(month, 1) + '-01') - 1
+  return Array.from({ length: monday(last) + 7 - start }, (_, i) => isoDay(start + i))
 }
 
 /** Сдвиг месяца на delta месяцев; возвращает YYYY-MM. */

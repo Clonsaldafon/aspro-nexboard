@@ -13,6 +13,7 @@ import {
 } from '../shared/api'
 import { Dialog, ErrorText, Menu } from '../shared/ui'
 import { Discussion } from './Discussion'
+import { DateFields, invalidDates, type Dates } from './DateFields'
 
 export function AddPlacement({
   task,
@@ -170,7 +171,7 @@ function LocationRow({ p, taskKey }: { p: Models['Location']; taskKey: string })
 }
 
 type Props = { id: string; current?: string; close: () => void }
-type Fields = Pick<Task, 'title' | 'description' | 'priority' | 'due_date'>
+type Fields = Pick<Task, 'title' | 'description' | 'priority'> & Dates
 type Draft = { base: Fields & { version: number }; changes: Partial<Fields> } | undefined
 export function TaskPanel({ id, current, close }: Props) {
   const task = useData<Task>('tasks/' + id)
@@ -288,27 +289,18 @@ function EditTask({
               onChange={(e) => edit('description', e.target.value)}
             />
           </label>
-          <div className="fieldPair">
-            <label>
-              Приоритет
-              <select
-                value={values.priority}
-                onChange={(e) => edit('priority', e.target.value as Task['priority'])}
-              >
-                <option value="high">Высокий</option>
-                <option value="normal">Обычный</option>
-                <option value="low">Низкий</option>
-              </select>
-            </label>
-            <label>
-              Срок
-              <input
-                type="date"
-                value={values.due_date ?? ''}
-                onChange={(e) => edit('due_date', e.target.value || null)}
-              />
-            </label>
-          </div>
+          <label>
+            Приоритет
+            <select
+              value={values.priority}
+              onChange={(e) => edit('priority', e.target.value as Task['priority'])}
+            >
+              <option value="high">Высокий</option>
+              <option value="normal">Обычный</option>
+              <option value="low">Низкий</option>
+            </select>
+          </label>
+          <DateFields values={values} edit={edit} />
         </fieldset>
         {conflict && (
           <div className="notice flex-col">
@@ -319,7 +311,7 @@ function EditTask({
               <p className="whitespace-pre-wrap">{task.description}</p>
               <p>
                 {{ high: 'Высокий', normal: 'Обычный', low: 'Низкий' }[task.priority]} ·{' '}
-                {task.due_date || 'Без срока'}
+                {task.start_date || 'Без начала'} — {task.due_date || 'Без срока'}
               </p>
               <button onClick={() => setDraft({ ...draft, base: task })}>
                 Применить мой черновик к новой версии
@@ -355,7 +347,7 @@ function EditTask({
         </button>
         <button
           className="primary"
-          disabled={!draft || conflict || !values.title.trim() || save.isPending}
+          disabled={!draft || conflict || invalidDates(values) || !values.title.trim() || save.isPending}
           onClick={() => save.mutate()}
         >
           Сохранить поля

@@ -1,0 +1,434 @@
+.ganttView {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 24px;
+  --frozen: clamp(245px, 23vw, 358px);
+  --row: 58px;
+  --header: 54px;
+}
+.ganttTools,
+.ganttLegend,
+.ganttLegend span,
+.ganttInfo,
+.ganttHeader,
+.ganttRow,
+.ganttTask,
+.ganttCorner,
+.ganttRuler {
+  display: flex;
+  align-items: center;
+}
+.ganttTools {
+  min-height: 68px;
+  gap: 6px;
+  flex: none;
+}
+.ganttTools h2 {
+  min-width: 154px;
+  text-align: center;
+  padding: 0 6px;
+}
+.ganttTools h2::first-letter {
+  text-transform: uppercase;
+}
+.ganttTools .neutral {
+  background: white;
+  margin-left: 10px;
+}
+.ganttTools select {
+  width: 124px;
+  margin-left: auto;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ganttScroll {
+  position: relative;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #b9c4c0 #f4f6f3;
+  min-height: 0;
+  flex: 1;
+  isolation: isolate;
+  scroll-padding-top: var(--header);
+}
+.ganttSheet {
+  width: calc(var(--frozen) + var(--timeline));
+  min-height: 100%;
+  position: relative;
+  font-variant-numeric: tabular-nums;
+  background:
+    linear-gradient(to right, #e9ede9 1px, transparent 1px) var(--frozen) 0 / var(--grid) 100%,
+    linear-gradient(to right, transparent calc(5 * var(--day)), #f8f9f7 0) var(--frozen) 0 /
+      calc(7 * var(--day)) 100%;
+}
+.ganttScroll:has(.viewEmpty) .ganttSheet {
+  min-height: 0;
+}
+.ganttScroll .viewEmpty {
+  position: sticky;
+  left: 0;
+}
+.scale-months .ganttSheet {
+  background: linear-gradient(to right, #e9ede9 1px, transparent 1px) var(--frozen) 0 / var(--grid) 100%;
+}
+.ganttHeader {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  height: var(--header);
+  background: #fafbf9;
+  border-bottom: 1px solid var(--line);
+}
+.ganttTask,
+.ganttCorner {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  flex: none;
+  width: var(--frozen);
+  height: 100%;
+  padding: 0 8px 0 16px;
+  background: white;
+  box-shadow:
+    1px 0 var(--line),
+    4px 0 7px #23363106;
+}
+.ganttCorner {
+  background: #fafbf9;
+  gap: 8px;
+  color: #435150;
+  font-weight: 600;
+}
+.ganttTick {
+  overflow: hidden;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  line-height: 17px;
+  font-size: 12px;
+  color: #435150;
+  height: calc(var(--header) - 1px);
+  border-left: 1px solid #e8ebe7;
+  font-weight: 500;
+}
+.ganttTick small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.ganttTick b {
+  font-weight: 600;
+  font-size: 13px;
+}
+.ganttTick.weekend {
+  background: #f1f3f0;
+}
+.ganttTick.currentTick,
+.ganttTick.currentTick small {
+  color: var(--action);
+  background: #ffebe5;
+  font-weight: 600;
+}
+.ganttToday {
+  position: absolute;
+  top: var(--header);
+  bottom: 0;
+  width: 1px;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--brand);
+}
+.ganttToday::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: -1px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--action);
+}
+.ganttRow {
+  height: var(--row);
+  border-bottom: 1px solid #e8ebe7;
+}
+.ganttRow:hover,
+.ganttRow:focus-within {
+  background: #56706608;
+}
+.ganttRow:hover .ganttTask,
+.ganttRow:focus-within .ganttTask {
+  background: #f8faf8;
+}
+.ganttTitle {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px 0 0;
+  text-align: left;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.ganttTitle:hover {
+  background: none;
+  color: var(--action);
+}
+.ganttTitle > span {
+  max-width: 100%;
+}
+.ganttInfo {
+  gap: 8px;
+}
+.ganttStatus {
+  font-size: 11px;
+  line-height: 17px;
+  border-radius: 4px;
+  padding: 0 6px;
+}
+.ganttInfo .key {
+  flex: none;
+}
+.ganttLate.lucide {
+  color: var(--error);
+  width: 14px;
+  height: 14px;
+}
+.ganttTask .locateBar {
+  color: var(--action);
+}
+.ganttTrack {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+.addDates {
+  position: sticky;
+  left: calc(var(--frozen) + 10px);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  min-height: 28px;
+  border: 1px dashed #c9d2cd;
+  background: white;
+}
+.ganttBar {
+  scroll-margin-left: var(--frozen);
+  position: absolute;
+  min-height: 26px;
+  height: 26px;
+  border-radius: 6px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, currentColor 26%, transparent);
+  cursor: grab;
+  user-select: none;
+  font-size: 12px;
+  font-weight: 600;
+  transition:
+    filter 0.14s,
+    box-shadow 0.14s;
+}
+.ganttBar:hover,
+.ganttBar:focus-visible {
+  filter: saturate(1.3);
+  box-shadow: 0 1px 3px #1c252621;
+  z-index: 2;
+}
+.ganttBar.pastDue:not(.marker) {
+  border-bottom: 2px solid var(--error);
+}
+.ganttBar.dragPreview {
+  z-index: 2;
+  cursor: grabbing;
+  box-shadow: 0 2px 6px #1c252629;
+}
+.ganttBar.marker,
+.ganttBar.marker:hover {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.startPoint,
+.duePoint {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  background: currentColor;
+  flex: none;
+}
+.startPoint {
+  border-radius: 50%;
+  background: white;
+  border: 2px solid currentColor;
+}
+.duePoint {
+  transform: rotate(45deg);
+  border-radius: 2px;
+}
+.pastDue .duePoint {
+  color: var(--error);
+}
+.ganttBar.marker .duePoint,
+.ganttBar.marker .startPoint {
+  width: 14px;
+  height: 14px;
+}
+.startHandle,
+.endHandle {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  cursor: ew-resize;
+  width: min(12px, 30%);
+}
+.startHandle {
+  left: 0;
+}
+.endHandle {
+  right: 0;
+}
+.startHandle::after,
+.endHandle::after {
+  content: '';
+  height: 11px;
+  width: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.5;
+}
+.ganttBar:hover [data-handle]::after {
+  opacity: 1;
+}
+.ganttBubble {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  white-space: nowrap;
+  background: var(--ink);
+  color: white;
+  padding: 2px 7px;
+  border-radius: 5px;
+  pointer-events: none;
+}
+.ganttHeader + .ganttRow .ganttBubble,
+.ganttToday + .ganttRow .ganttBubble {
+  top: calc(100% + 4px);
+  bottom: auto;
+}
+.ganttLegend {
+  min-height: 44px;
+  gap: 20px;
+  flex: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ganttLegend span {
+  gap: 7px;
+}
+@media (max-width: 900px) {
+  .ganttView {
+    padding: 0 12px;
+    --frozen: 218px;
+  }
+  .ganttTools h2 {
+    font-size: 16px;
+    min-width: 0;
+  }
+}
+@media (max-width: 680px) {
+  .ganttView {
+    padding: 0 8px;
+    --frozen: clamp(150px, 46vw, 215px);
+    --row: 63px;
+  }
+  .ganttTools {
+    display: grid;
+    grid-template-columns: 44px 1fr 44px auto;
+    gap: 3px;
+    padding: 5px 0;
+  }
+  .ganttTools h2 {
+    font-size: 14px;
+    line-height: 17px;
+    padding: 0;
+    grid-column: 2;
+  }
+  .ganttTools .neutral {
+    margin: 0;
+    padding: 0 8px;
+  }
+  .ganttTools select {
+    position: absolute;
+    left: 9px;
+    top: calc(54px + 5px);
+    width: calc(var(--frozen) - 16px);
+    min-height: 40px;
+    margin-left: 8px;
+    z-index: 6;
+  }
+  .ganttView {
+    position: relative;
+  }
+  .ganttTools {
+    height: 54px;
+    min-height: 54px;
+  }
+  .ganttCorner {
+    font-size: 0;
+  }
+  .ganttCorner .count,
+  .ganttInfo .key {
+    display: none;
+  }
+  .ganttTask {
+    padding: 0 0 0 8px;
+  }
+  .ganttTitle {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .ganttInfo {
+    gap: 4px;
+  }
+  .ganttTask .locateBar {
+    position: absolute;
+    left: 100%;
+    width: 36px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 0 7px 7px 0;
+  }
+  .ganttTask .icon,
+  .ganttTools .icon {
+    min-height: 44px;
+  }
+  .ganttLegend {
+    justify-content: center;
+    gap: 14px;
+    font-size: 11px;
+    min-height: 38px;
+  }
+  .ganttLegend span {
+    gap: 5px;
+  }
+  .ganttLegend .duePoint,
+  .ganttLegend .startPoint {
+    width: 9px;
+    height: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ganttBar {
+    transition: none;
+  }
+}
