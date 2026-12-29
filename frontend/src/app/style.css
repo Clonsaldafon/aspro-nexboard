@@ -1136,13 +1136,13 @@ footer {
   header .primary {
     min-width: 44px;
     padding: 0 12px;
+    order: 2;
+  }
+  main:has(.viewBar) header .primary {
     margin-left: 4px;
   }
   header .more {
     order: 1;
-  }
-  header .primary {
-    order: 2;
   }
   header.expanded .search {
     display: flex;
@@ -1242,5 +1242,10 @@ footer {
   }
   aside a {
     height: 44px;
+  }
+}
+@media (max-width: 350px) {
+  .list .quick > svg {
+    display: none;
   }
 }

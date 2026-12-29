@@ -242,6 +242,26 @@ test('Карточки: позиция над и под соседней, пус
   await other.close()
 })
 
+test('Браузер получает иконку NEXBOARD, а не HTML оболочки', async ({ page }) => {
+  await page.goto('/login')
+  const icon = page.locator('link[rel="icon"]')
+  await expect(icon).toHaveAttribute('href', '/favicon.png')
+  const response = await page.request.get('/favicon.png')
+  expect(response.headers()['content-type']).toBe('image/png')
+})
+
+test('Входящие: на узком экране создание остаётся у правого края и фокусирует поле', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await account(page)
+  await page.goto('/inbox')
+  const add = button(page, 'Новая задача')
+  await expect(add).toBeVisible()
+  const box = (await add.boundingBox())!
+  expect(320 - box.x - box.width).toBeLessThanOrEqual(16)
+  await add.click()
+  await expect(page.getByRole('textbox', { name: 'Название задачи' })).toBeFocused()
+})
+
 for (const width of [360, 390, 430, 768, 1024]) {
   test(`Сенсорный экран ${width}: прокрутка, добавление и перенос через меню`, async ({ browser }) => {
     const context = await browser.newContext({ hasTouch: true, viewport: { width, height: 768 } })

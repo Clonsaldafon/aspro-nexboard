@@ -4,5 +4,6 @@
 !frontend/*.ts
 !frontend/tsconfig.json
 !frontend/index.html
+!frontend/public/favicon.png
 !frontend/src/**
 !frontend/e2e/**

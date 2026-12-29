@@ -71,7 +71,7 @@ function Tokens() {
         <input
           aria-label="Название токена"
           autoComplete="off"
-          placeholder="Название токена, например Codex на ноутбуке"
+          placeholder="Название токена"
           maxLength={100}
           required
           value={name}
