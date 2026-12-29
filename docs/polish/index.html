@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXBOARD · Приёмка 1.0.1</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f3f4f1; color: #192123; font: 16px/1.45 system-ui, sans-serif }
+  header { background: #1c2526; color: white; padding: 18px 5%; font-weight: 700 }
+  header span { color: #ff704b; margin-left: 1em }
+  main { margin: 24px auto; width: min(94%, 1160px) }
+  nav { display: flex; flex-wrap: wrap; gap: 6px }
+  a { color: #a23321 }
+  nav a { padding: 10px 12px; text-decoration: none; border-radius: 6px }
+  nav a[aria-current] { color: white; background: #c73e24 }
+  h1 { font-size: 24px; margin-bottom: 12px }
+  h2 { font-size: 16px; margin: 12px 0 }
+  section { display: flex; align-items: flex-start; justify-content: center; gap: 2% }
+  figure { margin: 0; width: 49%; text-align: center }
+  figure:only-child { width: 100% }
+  img { max-width: 100%; max-height: 72vh; border-radius: 6px }
+  p { color: #606b6b; font-size: 14px }
+</style>
+<header>NEXBOARD <span>Приёмка 1.0.1</span></header>
+<main>
+  <nav aria-label="Разделы"></nav>
+  <h1></h1>
+  <nav aria-label="Экраны"></nav>
+  <section aria-live="polite"></section>
+  <p>29.12.2026 · Android 15 и Chromium · Тестовые данные. Нажмите на снимок, чтобы открыть оригинал.</p>
+</main>
+<script>
+  const groups = {
+    compare: ['Android · до и после', {inbox:'Входящие', kanban:'Канбан', list:'Список', detail:'Задача', comments:'Обсуждение', boards:'Доски', login:'Вход'}],
+    mobile: ['Android · сценарии', {edit:'Редактор', picker:'Выбор даты', invalid:'Порядок дат', actions:'Меню', confirm:'Удаление', keyboard:'Клавиатура', quick:'Создание', settings:'Настройки', member:'Участник', empty:'Пустая история', denied:'Нет размещения', revoked:'Отзыв доступа', offline:'Переподключение', splash:'Заставка'}],
+    small: ['320 dp · шрифт 130%', {board:'Канбан', list:'Список', title:'Заголовок', places:'Размещения', comments:'Обсуждение', keyboard:'Клавиатура'}],
+    web: ['Веб · проверка', {kanban:'Канбан', list:'Список', calendar:'Календарь', gantt:'Гант', inbox:'Входящие', detail:'Задача', comments:'Обсуждение', access:'Доступ', agents:'ИИ-агенты', sync:'Синхронизация'}],
+    narrow: ['Веб · до и после', {inbox:'Входящие', agents:'ИИ-агенты'}]
+  }
+  function links(nav, options, selected) {
+    nav.replaceChildren()
+    for (const [id, label] of options) {
+      const a = document.createElement('a')
+      a.href = '#' + id
+      a.textContent = label
+      if (id === selected) a.setAttribute('aria-current', 'page')
+      nav.append(a)
+    }
+  }
+  function render() {
+    const [group, key] = location.hash.slice(1).split('/')
+    const id = Object.hasOwn(groups, group) ? group : 'compare'
+    const [name, screens] = groups[id]
+    const shot = Object.hasOwn(screens, key) ? key : Object.keys(screens)[0]
+    const [top, sub] = document.querySelectorAll('nav')
+    links(top, Object.entries(groups).map(([k, [title]]) => [k, title]), id)
+    links(sub, Object.entries(screens).map(([k, title]) => [id+'/'+k, title]), id+'/'+shot)
+    document.querySelector('h1').textContent = name
+    const section = document.querySelector('section')
+    section.replaceChildren()
+    const pairs = {
+      compare: [['До · 1.0.0', 'before/'], ['После · 1.0.1', 'after/']],
+      mobile: [[screens[shot], 'after/']],
+      small: [[screens[shot], 'after/small-']],
+      narrow: [['До · 320 px', 'before/320-'], ['После · 320 px', 'web/320-']],
+      web: shot==='sync' ? [['Chromium', 'web/'], ['Android', 'after/']] : [['1440 px', 'web/1440-'], ['360 px', 'web/360-']]
+    }
+    for (const [title, prefix] of pairs[id]) {
+      const figure = document.createElement('figure')
+      const caption = document.createElement('h2')
+      const link = document.createElement('a')
+      const image = new Image()
+      caption.textContent = title
+      image.alt = screens[shot] + ' · ' + title
+      link.href = image.src = prefix + shot + '.png'
+      link.append(image)
+      figure.append(caption, link)
+      section.append(figure)
+    }
+  }
+  addEventListener('hashchange', render)
+  render()
+</script>
+</html>
