@@ -1,10 +1,21 @@
 import { useState } from 'react'
 import { Alert, Pressable, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { Check, ChevronDown, Columns3, MessageSquare, Pencil, Plus, Trash2 } from 'lucide-react-native'
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Columns3,
+  Ellipsis,
+  MessageSquare,
+  Pencil,
+  Plus,
+} from 'lucide-react-native'
 import { type M, useData, useWrite } from '../src/api'
 import { Button, Field, Icon, Screen, State, back, c, s } from '../src/ui'
 import { Priority } from '../src/Priority'
+import { DateField } from '../src/DateField'
+import { dateLabel } from '../src/dates'
 
 type Task = M['TaskDetail']
 type Target = M['Target']
@@ -41,27 +52,51 @@ function Body({ task }: { task: Task }) {
       </>
     )
   const interval = [
-    task.start_date && 'Начало: ' + task.start_date,
-    task.due_date && 'Срок: ' + task.due_date,
+    task.start_date && 'Начало: ' + dateLabel(task.start_date),
+    task.due_date && 'Срок: ' + dateLabel(task.due_date),
   ].filter(Boolean)
+  function actions() {
+    Alert.alert(
+      'Действия с задачей',
+      undefined,
+      [
+        { text: 'Отмена', style: 'cancel' },
+        {
+          text: 'Удалить задачу',
+          style: 'destructive',
+          onPress: () =>
+            Alert.alert('Удалить задачу со всех досок?', 'Это действие нельзя отменить.', [
+              { text: 'Отмена', style: 'cancel' },
+              {
+                text: 'Удалить',
+                style: 'destructive',
+                onPress: () => run(`tasks/${task.id}`, 'DELETE', undefined, task.version, back),
+              },
+            ]),
+        },
+      ],
+      { cancelable: true },
+    )
+  }
   return (
     <>
-      <View style={s.card}>
-        <View style={s.row}>
+      <View style={[s.card, task.can_delete && { paddingTop: 4 }]}>
+        <View style={[s.row, { justifyContent: 'space-between' }]}>
           <Priority value={task.priority} />
+          {task.can_delete && (
+            <Icon icon={Ellipsis} label="Действия с задачей" disabled={pending} onPress={actions} />
+          )}
         </View>
-        <Text selectable style={[s.heading, { fontSize: 23 }]}>
+        <Text selectable style={[s.heading, { fontSize: 20 }]}>
           {task.title}
         </Text>
-        {interval.length > 0 && <Text style={s.muted}>{interval.join('\n')}</Text>}
+        {interval.length > 0 && <Text style={s.muted}>{interval.join('   ·   ')}</Text>}
         {!!task.description && (
           <Text selectable style={s.text}>
             {task.description}
           </Text>
         )}
-        {task.can_edit && (
-          <Button kind="quiet" label="Редактировать" icon={Pencil} onPress={() => edit(task)} />
-        )}
+        {task.can_edit && <Button label="Редактировать" icon={Pencil} onPress={() => edit(task)} />}
       </View>
       <Text style={s.title}>Размещения</Text>
       {task.placements.length === 0 && <Text style={s.muted}>Во входящих</Text>}
@@ -72,26 +107,8 @@ function Body({ task }: { task: Task }) {
         (add ? (
           <Publish task={task} close={() => adding(false)} />
         ) : (
-          <Button icon={Plus} label="Добавить на доску" onPress={() => adding(true)} />
+          <Button icon={Plus} kind="quiet" label="Добавить на доску" onPress={() => adding(true)} />
         ))}
-      {task.can_delete && (
-        <Button
-          icon={Trash2}
-          kind="danger"
-          label="Удалить задачу"
-          disabled={pending}
-          onPress={() =>
-            Alert.alert('Удалить задачу со всех досок?', 'Это действие нельзя отменить.', [
-              { text: 'Отмена', style: 'cancel' },
-              {
-                text: 'Удалить',
-                style: 'destructive',
-                onPress: () => run(`tasks/${task.id}`, 'DELETE', undefined, task.version, back),
-              },
-            ])
-          }
-        />
-      )}
     </>
   )
 }
@@ -112,9 +129,7 @@ function Form({
   const [start, startDate] = useState(initial?.start_date ?? '')
   const [due, dueDate] = useState(initial?.due_date ?? '')
   const { run, pending } = useWrite()
-  const valid =
-    [start, due].every((date) => !date || /^\d{4}-\d{2}-\d{2}$/.test(date)) &&
-    (!start || !due || start <= due)
+  const valid = !start || !due || start <= due
   function save() {
     if (!title.trim() || !valid || stale) return
     const fields = {
@@ -138,16 +153,21 @@ function Form({
     <View style={s.card}>
       <Field
         label="Название"
+        editable={!pending}
         value={title}
         autoFocus={!initial}
         onChangeText={setTitle}
         placeholder="Что нужно сделать?"
         maxLength={240}
+        multiline
+        style={{ minHeight: 48, maxHeight: 120 }}
+        submitBehavior="blurAndSubmit"
         returnKeyType="done"
         onSubmitEditing={save}
       />
       <Field
         label="Описание"
+        editable={!pending}
         value={description}
         onChangeText={setDescription}
         multiline
@@ -158,6 +178,7 @@ function Form({
         {(['low', 'normal', 'high'] as const).map((value) => (
           <Pressable
             accessibilityRole="radio"
+            disabled={pending}
             accessibilityState={{ checked: value === priority }}
             key={value}
             onPress={() => setPriority(value)}
@@ -174,29 +195,15 @@ function Form({
           </Pressable>
         ))}
       </View>
-      <View style={s.row}>
-        <View style={s.grow}>
-          <Field
-            label="Начало"
-            placeholder="ГГГГ-ММ-ДД"
-            value={start}
-            onChangeText={startDate}
-            maxLength={10}
-            keyboardType="numbers-and-punctuation"
-          />
-        </View>
-        <View style={s.grow}>
-          <Field
-            label="Срок"
-            placeholder="ГГГГ-ММ-ДД"
-            value={due}
-            onChangeText={dueDate}
-            maxLength={10}
-            keyboardType="numbers-and-punctuation"
-          />
-        </View>
+      <View>
+        <DateField label="Начало" value={start} onChange={startDate} disabled={pending} />
+        <DateField label="Срок" value={due} onChange={dueDate} disabled={pending} />
       </View>
-      {!valid && <Text style={{ color: c.red }}>Проверьте формат дат и порядок начала и срока.</Text>}
+      {!valid && (
+        <Text accessibilityRole="alert" style={{ color: c.red }}>
+          Срок не может быть раньше начала.
+        </Text>
+      )}
       <Button
         label={initial ? 'Сохранить' : placement ? 'Создать задачу' : 'Добавить во входящие'}
         icon={Check}
@@ -212,19 +219,37 @@ function Location({ location: p }: { location: M['Location'] }) {
   const { run, pending } = useWrite()
   const url = `boards/${p.board_id}/placements/${p.id}`
   return (
-    <View style={s.card}>
+    <View style={[s.card, { gap: 4, paddingBottom: 6 }]}>
       <View style={s.row}>
-        <Columns3 color={c.muted} size={20} />
+        <Columns3 color={c.muted} size={17} />
         <Text style={[s.title, s.grow]}>{p.board_name}</Text>
-        <Icon
-          icon={MessageSquare}
-          label={'Комментарии: ' + p.board_name}
-          onPress={() =>
-            router.push({ pathname: '/comments', params: { board: p.board_id, placement: p.id } })
-          }
-        />
       </View>
-      <Button kind="quiet" label={p.column_name} icon={ChevronDown} onPress={() => toggle(!open)} />
+      <View style={[s.row, { flexWrap: 'wrap' }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel={'Колонка: ' + p.column_name}
+          style={[s.row, { flexGrow: 1, flexBasis: 120, minHeight: 48, gap: 4 }]}
+          onPress={() => toggle(!open)}
+        >
+          <Text style={[s.text, { flexShrink: 1 }]}>{p.column_name}</Text>
+          {open ? <ChevronUp size={16} color={c.ink} /> : <ChevronDown size={16} color={c.ink} />}
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          style={[s.row, { minHeight: 48, gap: 5, maxWidth: '100%' }]}
+          accessibilityLabel={'Комментарии: ' + p.board_name}
+          onPress={() =>
+            router.push({
+              pathname: '/comments',
+              params: { board: p.board_id, placement: p.id, task: p.task_id },
+            })
+          }
+        >
+          <MessageSquare size={17} color={c.action} />
+          <Text style={{ color: c.action, fontWeight: '600', flexShrink: 1 }}>Комментарии</Text>
+        </Pressable>
+      </View>
       {open && (
         <>
           <Columns
