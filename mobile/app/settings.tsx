@@ -42,6 +42,7 @@ function SettingsBody({ board: b }: { board: M['BoardSnapshot'] }) {
         <Field
           label={target === url ? 'Название доски' : 'Название колонки'}
           autoFocus
+          editable={!pending}
           maxLength={100}
           value={draft.name}
           onChangeText={(name) => set({ ...draft, name })}
@@ -49,8 +50,8 @@ function SettingsBody({ board: b }: { board: M['BoardSnapshot'] }) {
         {draft.version !== version && (
           <Text style={s.muted}>Доска изменилась. Откройте редактирование заново.</Text>
         )}
-        <View style={s.row}>
-          <Button kind="quiet" label="Отмена" onPress={() => set(null)} />
+        <View style={[s.row, { flexWrap: 'wrap' }]}>
+          <Button kind="quiet" label="Отмена" disabled={pending} onPress={() => set(null)} />
           <Button
             label={add ? 'Добавить' : 'Сохранить'}
             disabled={pending || !draft.name.trim() || draft.version !== version}
@@ -69,9 +70,7 @@ function SettingsBody({ board: b }: { board: M['BoardSnapshot'] }) {
       <View style={s.card}>
         <View style={s.row}>
           <Text style={[s.title, s.grow]}>{b.name}</Text>
-          {owner && (
-            <Icon icon={Pencil} label="Переименовать доску" onPress={() => edit(url, b.name)} />
-          )}
+          {owner && <Icon icon={Pencil} label="Переименовать доску" onPress={() => edit(url, b.name)} />}
         </View>
         {editor(url)}
       </View>

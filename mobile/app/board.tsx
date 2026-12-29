@@ -53,7 +53,6 @@ export default function Board() {
   )
 }
 function TaskList({ board }: { board: M['BoardSnapshot'] }) {
-  const { bottom } = useSafeAreaInsets()
   return (
     <SectionList
       sections={board.columns.map((col) => ({
@@ -64,9 +63,9 @@ function TaskList({ board }: { board: M['BoardSnapshot'] }) {
       }))}
       keyExtractor={(item) => item.placement.id}
       stickySectionHeadersEnabled
-      contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom + 24 }}
+      contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 12 }}
       renderSectionHeader={({ section }) => (
-        <View style={[s.row, { backgroundColor: c.canvas, paddingVertical: 4 }]}>
+        <View style={[s.row, { backgroundColor: c.canvas }]}>
           <Text style={[s.title, s.grow, { color: section.color }]}>{section.name}</Text>
           <Text style={s.muted}>{section.data.length}</Text>
           <Icon
@@ -86,20 +85,21 @@ function TaskList({ board }: { board: M['BoardSnapshot'] }) {
             s.row,
             {
               backgroundColor: pressed ? '#E9EDE9' : 'white',
-              padding: 13,
+              paddingVertical: 8,
+              paddingHorizontal: 11,
               borderBottomWidth: 1,
               borderColor: c.line,
-              minHeight: 58,
+              minHeight: 48,
             },
           ]}
         >
-          <View style={[s.grow, { gap: 3 }]}>
+          <View style={[s.grow, { gap: 1 }]}>
             <Text style={s.muted}>{item.task.key}</Text>
             <Text style={s.text} numberOfLines={3}>
               {item.task.title}
             </Text>
           </View>
-          <Priority value={item.task.priority} />
+          <Priority compact value={item.task.priority} />
         </Pressable>
       )}
     />
@@ -154,7 +154,7 @@ function Kanban({ board }: { board: M['BoardSnapshot'] }) {
                   s.row,
                   {
                     paddingHorizontal: 10,
-                    minHeight: 54,
+                    minHeight: 48,
                     borderBottomWidth: 3,
                     borderBottomColor: active ? c.brand : 'transparent',
                   },
@@ -208,7 +208,7 @@ function Kanban({ board }: { board: M['BoardSnapshot'] }) {
         }}
       >
         {columns.map((col, i) => (
-          <View key={col.id} style={{ width, paddingBottom: insets.bottom + 12 }}>
+          <View key={col.id} style={{ width, paddingBottom: 10 }}>
             <FlatList
               data={col.cards}
               keyExtractor={(item) => item.placement.id}
@@ -230,7 +230,7 @@ function Kanban({ board }: { board: M['BoardSnapshot'] }) {
                 </View>
               }
             />
-            <View style={{ paddingHorizontal: 16, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
+            <View style={{ paddingHorizontal: 14, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
               <Button icon={Plus} label="Добавить задачу" onPress={() => add(col.id)} />
             </View>
           </View>

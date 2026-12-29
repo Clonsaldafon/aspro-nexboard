@@ -1,8 +1,6 @@
 import { type ReactNode } from 'react'
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,7 +12,6 @@ import {
 import { router } from 'expo-router'
 import { ArrowLeft, type LucideIcon } from 'lucide-react-native'
 import Svg, { Path } from 'react-native-svg'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 export const c = {
   nav: '#1C2526',
@@ -30,18 +27,18 @@ export const s = StyleSheet.create({
   grow: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   card: {
-    padding: 16,
-    borderRadius: 14,
+    padding: 14,
+    borderRadius: 12,
     backgroundColor: 'white',
-    gap: 12,
+    gap: 10,
     borderWidth: 1,
     borderColor: c.line,
   },
-  title: { fontSize: 18, fontWeight: '700', letterSpacing: -0.35, color: c.ink },
-  heading: { fontSize: 27, fontWeight: '700', letterSpacing: -0.7, color: c.ink },
-  text: { fontSize: 16, lineHeight: 22, color: c.ink },
-  muted: { fontSize: 14, lineHeight: 20, color: c.muted },
-  stack: { padding: 16, gap: 14, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  title: { fontSize: 16, fontWeight: '700', letterSpacing: -0.3, color: c.ink },
+  heading: { fontSize: 24, fontWeight: '700', letterSpacing: -0.6, color: c.ink },
+  text: { fontSize: 15, lineHeight: 21, color: c.ink },
+  muted: { fontSize: 13, lineHeight: 18, color: c.muted },
+  stack: { padding: 14, gap: 12, width: '100%', maxWidth: 720, alignSelf: 'center' },
   center: { alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
   input: {
     fontSize: 16,
@@ -50,18 +47,18 @@ export const s = StyleSheet.create({
     borderColor: '#B9C1BF',
     backgroundColor: 'white',
     borderRadius: 10,
-    minHeight: 50,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
 })
 export function Logo() {
   return (
-    <View style={s.row}>
+    <View style={[s.row, { flexShrink: 1 }]}>
       <Svg width={30} height={24} viewBox="0 0 30 24">
         <Path fill={c.brand} d="M0 24 6 0H12L20 14 23 0H30L24 24H18L10 10 7 24Z" />
       </Svg>
-      <Text style={{ color: 'white', fontSize: 18, fontWeight: '800', letterSpacing: 1 }}>
+      <Text style={{ color: 'white', fontSize: 16, fontWeight: '800', letterSpacing: 1, flexShrink: 1 }}>
         NEXBOARD
       </Text>
     </View>
@@ -94,7 +91,7 @@ export function Icon({
         opacity: disabled ? 0.3 : pressed ? 0.5 : 1,
       })}
     >
-      <Pic size={22} color={light ? 'white' : c.ink} />
+      <Pic size={20} color={light ? 'white' : c.ink} />
     </Pressable>
   )
 }
@@ -120,18 +117,20 @@ export function Button({
       style={({ pressed }) => [
         s.row,
         {
-          minHeight: 50,
-          borderRadius: 11,
+          minHeight: 48,
+          minWidth: 48,
+          maxWidth: '100%',
+          borderRadius: 10,
           justifyContent: 'center',
-          paddingHorizontal: 14,
-          paddingVertical: 10,
+          paddingHorizontal: 12,
+          paddingVertical: 8,
           opacity: disabled ? 0.45 : pressed ? 0.68 : 1,
           backgroundColor: kind === 'primary' ? c.action : kind === 'danger' ? '#FCE8E6' : '#E9EDE9',
         },
       ]}
     >
-      {Pic && <Pic size={20} color={color} />}
-      <Text style={{ color, fontSize: 16, fontWeight: '600', flexShrink: 1 }}>{label}</Text>
+      {Pic && <Pic size={18} color={color} />}
+      <Text style={{ color, fontSize: 14, fontWeight: '600', flexShrink: 1 }}>{label}</Text>
     </Pressable>
   )
 }
@@ -144,7 +143,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
         placeholderTextColor="#78817D"
         selectionColor={c.brand}
         {...props}
-        style={[s.input, props.multiline && { minHeight: 100, textAlignVertical: 'top' }, props.style]}
+        style={[s.input, props.multiline && { minHeight: 88, textAlignVertical: 'top' }, props.style]}
       />
     </View>
   )
@@ -155,7 +154,7 @@ export function back() {
 }
 export function Header({ title, action, home }: { title: string; action?: ReactNode; home?: boolean }) {
   return (
-    <View style={[s.row, { backgroundColor: c.nav, minHeight: 60, paddingHorizontal: 6 }]}>
+    <View style={[s.row, { backgroundColor: c.nav, minHeight: 54, paddingHorizontal: 4, gap: 4 }]}>
       {home ? (
         <View style={{ flex: 1, paddingLeft: 12 }}>
           <Logo />
@@ -163,7 +162,7 @@ export function Header({ title, action, home }: { title: string; action?: ReactN
       ) : (
         <>
           <Icon label="Назад" icon={ArrowLeft} onPress={back} light />
-          <Text numberOfLines={1} style={[s.title, s.grow, { color: 'white' }]}>
+          <Text numberOfLines={2} style={[s.title, s.grow, { color: 'white', paddingVertical: 6 }]}>
             {title}
           </Text>
         </>
@@ -173,17 +172,13 @@ export function Header({ title, action, home }: { title: string; action?: ReactN
   )
 }
 export function Screen({ title, children }: { title: string; children: ReactNode }) {
-  const { bottom } = useSafeAreaInsets()
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.grow}>
+    <View style={s.grow}>
       <Header title={title} />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[s.stack, { paddingBottom: bottom + 32 }]}
-      >
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.stack}>
         {children}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   )
 }
 export function State({

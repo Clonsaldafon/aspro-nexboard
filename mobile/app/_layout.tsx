@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, Text, View } from 'react-native'
+import {
+  ActivityIndicator,
+  Alert,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Text,
+  View,
+} from 'react-native'
 import { Stack } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -10,6 +18,42 @@ import { Button, c, s } from '../src/ui'
 import { Login } from '../src/Login'
 
 type Credentials = M['MobileSession']
+
+// Edge-to-edge may leave the root at full height even with adjustResize.
+// On Android the hide event reports a visible-frame height, not a screen Y.
+function Window({ children }: { children: React.ReactNode }) {
+  const [height, setHeight] = useState(0)
+  const [keyboardTop, setKeyboardTop] = useState<number | null>(null)
+  useEffect(() => {
+    if (Platform.OS !== 'android') return
+    const show = Keyboard.addListener('keyboardDidShow', (e) => setKeyboardTop(e.endCoordinates.screenY))
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardTop(null))
+    return () => {
+      show.remove()
+      hide.remove()
+    }
+  }, [])
+  return (
+    <SafeAreaView
+      edges={{ top: 'additive', left: 'additive', right: 'additive', bottom: 'maximum' }}
+      onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+      style={{
+        flex: 1,
+        backgroundColor: c.nav,
+        paddingBottom: keyboardTop === null ? 0 : Math.max(0, height - keyboardTop),
+      }}
+    >
+      {Platform.OS === 'ios' ? (
+        <KeyboardAvoidingView behavior="padding" style={s.grow}>
+          {children}
+        </KeyboardAvoidingView>
+      ) : (
+        children
+      )}
+    </SafeAreaView>
+  )
+}
+
 export default function Layout() {
   const [auth, setAuth] = useState<Credentials | null>(null)
   const [restoring, setRestoring] = useState(true)
@@ -85,7 +129,7 @@ export default function Layout() {
   }, [auth, clear])
   const offline = useSync(session, cache, reset)
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: c.nav }}>
+    <Window>
       <StatusBar style="light" />
       {restoring ? (
         <View style={[s.center, s.grow]}>
@@ -139,12 +183,12 @@ export default function Layout() {
               <Stack.Screen name="index" />
               <Stack.Screen name="board" />
               <Stack.Screen name="settings" />
-              <Stack.Screen name="task" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="comments" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="task" />
+              <Stack.Screen name="comments" />
             </Stack>
           </QueryClientProvider>
         </SessionContext.Provider>
       )}
-    </SafeAreaView>
+    </Window>
   )
 }
