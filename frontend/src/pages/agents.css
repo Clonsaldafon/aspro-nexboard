@@ -79,6 +79,8 @@
   background: var(--canvas);
   border-radius: 8px;
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   padding: 3px;
 }
 .clientSwitch [aria-pressed='true'] {
@@ -97,6 +99,60 @@
 .agents li::marker {
   font-weight: 600;
   color: var(--muted);
+}
+.mcpGuide .clientSwitch {
+  margin: 0;
+}
+.mcpGuide li {
+  margin-top: 20px;
+}
+.mcpGuide li::marker {
+  color: var(--action);
+}
+.mcpGuide p {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  margin: 6px 0 12px;
+}
+.mcpGuide li > strong {
+  font-size: 15px;
+}
+.mcpCommand {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  background: var(--canvas);
+  border-radius: 8px;
+  margin: 8px 0;
+  padding: 8px 12px;
+}
+.mcpCommand > code {
+  flex: 1 1 320px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.mcpGuide .copyAction {
+  gap: 4px 8px;
+}
+.mcpGuide .copyAction small:empty {
+  display: none;
+}
+.mcpGuide .mcpExpected code {
+  color: var(--ok);
+  font-weight: 600;
+}
+.mcpGuide details {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 8px;
+}
+.mcpGuide summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--action);
 }
 .agents code,
 .pat {
@@ -140,5 +196,17 @@
   .copyAction button {
     white-space: normal;
     padding: 0 9px;
+  }
+  .mcpGuide .clientSwitch button {
+    padding: 0 8px;
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .mcpGuide .copyAction button {
+    min-height: 44px;
+    height: auto;
+  }
+  .mcpGuide pre {
+    padding: 10px;
   }
 }

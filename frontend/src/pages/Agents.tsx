@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, Copy, ExternalLink, KeyRound, Plug, Plus } from 'lucide-react'
 import { api, useAction, useData, type Models } from '../shared/api'
 import { Dialog, ErrorText } from '../shared/ui'
@@ -6,6 +6,11 @@ import './agents.css'
 
 function CopyButton({ value, label }: { value: string; label: string }) {
   const [message, setMessage] = useState('')
+  useEffect(() => {
+    if (!message) return
+    const timer = setTimeout(() => setMessage(''), 3500)
+    return () => clearTimeout(timer)
+  }, [message])
   async function copy() {
     try {
       await navigator.clipboard.writeText(value)
@@ -59,8 +64,9 @@ function Tokens() {
         Личные токены
       </h2>
       <p>
-        Токен действует 30 дней. Клиент сможет от вашего имени читать и изменять доступные задачи, в том
-        числе общие, и удалять ваши задачи через API.
+        Полный токен виден только при создании. Сохраните его в менеджере паролей. Токен действует
+        30 дней. Клиент сможет от вашего имени читать и изменять доступные задачи, в том числе
+        общие, и удалять ваши задачи через API.
       </p>
       <form
         onSubmit={(e) => {
@@ -114,8 +120,8 @@ function Tokens() {
       {secret && (
         <Dialog title="Сохраните токен" close={() => setSecret('')}>
           <p>
-            Секрет виден только сейчас. Сохраните его в менеджере паролей. Если потеряете токен, отзовите
-            его и создайте новый.
+            Секрет виден только сейчас. Сохраните его в менеджере паролей. Если потеряете токен,
+            отзовите его и создайте новый.
           </p>
           <code className="pat">{secret}</code>
           <CopyButton label="Скопировать" value={secret} />
@@ -150,14 +156,16 @@ const endpoint = window.location.origin + '/mcp'
 const clients = {
   'Codex CLI': {
     path: '~/.codex/config.toml',
-    command: 'codex mcp list',
+    launch: 'codex',
+    check: '/mcp',
     config: `[mcp_servers.nexboard]
 url = "${endpoint}"
 bearer_token_env_var = "NEXBOARD_PAT"`,
   },
   'Claude Code': {
-    path: '.mcp.json проекта',
-    command: 'claude mcp list',
+    path: '.mcp.json',
+    launch: 'claude',
+    check: 'claude mcp list',
     config: JSON.stringify(
       {
         mcpServers: {
@@ -174,9 +182,35 @@ bearer_token_env_var = "NEXBOARD_PAT"`,
   },
 }
 
+const shells = {
+  Bash: {
+    input: `read -rs -p 'NEXBOARD_PAT: ' NEXBOARD_PAT && export NEXBOARD_PAT; echo`,
+    check: `if [ -n "$NEXBOARD_PAT" ]; then echo 'Задана'; else echo 'Не задана'; fi`,
+  },
+  Zsh: {
+    input: `read -rs 'NEXBOARD_PAT?NEXBOARD_PAT: ' && export NEXBOARD_PAT; echo`,
+    check: `if [ -n "$NEXBOARD_PAT" ]; then echo 'Задана'; else echo 'Не задана'; fi`,
+  },
+  PowerShell: {
+    input: `$env:NEXBOARD_PAT = [System.Net.NetworkCredential]::new('', (Read-Host 'NEXBOARD_PAT' -AsSecureString)).Password`,
+    check: `if ($env:NEXBOARD_PAT) { 'Задана' } else { 'Не задана' }`,
+  },
+}
+
+function Command({ text, label }: { text: string; label: string }) {
+  return (
+    <div className="mcpCommand">
+      <code>{text}</code>
+      <CopyButton key={text} value={text} label={label} />
+    </div>
+  )
+}
+
 export function Agents() {
   const [client, setClient] = useState<keyof typeof clients>('Codex CLI')
-  const { config, command, path } = clients[client]
+  const [shell, setShell] = useState<keyof typeof shells>('Bash')
+  const { config, launch, check, path } = clients[client]
+  const codex = client === 'Codex CLI'
   return (
     <>
       <header>
@@ -188,11 +222,15 @@ export function Agents() {
       <div className="agentsScroll">
         <div className="agents">
           <Tokens />
-          <section>
+          <section className="mcpGuide">
             <h2>
               <Plug />
               Подключение по MCP
             </h2>
+            <p>
+              Создайте токен выше и выберите установленный клиент. MCP даст ему доступ к вашим
+              задачам.
+            </p>
             <div className="clientSwitch" role="group" aria-label="Клиент">
               {Object.keys(clients).map((key) => (
                 <button
@@ -206,25 +244,107 @@ export function Agents() {
             </div>
             <ol>
               <li>
-                Задайте секрет в переменной окружения <code>NEXBOARD_PAT</code> до запуска клиента. Не
-                вставляйте его в чат или файл конфигурации.
-              </li>
-              <li>
-                Добавьте настройки в <code>{path}</code>.
+                <strong>Настройте {client}</strong>
+                <p>
+                  {codex
+                    ? 'Откройте или создайте файл '
+                    : 'В корне доверенного проекта откройте или создайте файл '}
+                  <code>{path}</code>.{' '}
+                  {codex
+                    ? 'Знак ~ означает вашу домашнюю папку. Добавьте блок в конец файла или замените прежний блок nexboard.'
+                    : 'Для нового файла скопируйте весь JSON. Если уже есть mcpServers, добавьте в него только запись nexboard.'}{' '}
+                  Сохраните файл. Оставьте ссылку на переменную как есть, без значения токена.
+                </p>
                 <pre>
                   <code>{config}</code>
                 </pre>
                 <CopyButton key={client} label="Копировать конфигурацию" value={config} />
               </li>
               <li>
-                Перезапустите клиент и выполните <code>{command}</code>. Статус токена не подтверждает
-                подключение.
+                <strong>Введите токен в терминале</strong>
+                <p>
+                  Откройте терминал в папке проекта. Выберите свою оболочку и выполните команду.
+                  Когда появится запрос NEXBOARD_PAT, вставьте токен из менеджера паролей и нажмите
+                  Enter. Ввод скрыт. Не вставляйте токен в саму команду, чат или файл.
+                </p>
+                <div className="clientSwitch" role="group" aria-label="Оболочка">
+                  {Object.keys(shells).map((key) => (
+                    <button
+                      key={key}
+                      aria-pressed={shell === key}
+                      onClick={() => setShell(key as keyof typeof shells)}
+                    >
+                      {key}
+                    </button>
+                  ))}
+                </div>
+                <Command text={shells[shell].input} label="Копировать команду ввода" />
+                <p>
+                  Запускайте клиент из этого же терминала. В новой сессии переменную нужно задать
+                  заново.
+                </p>
               </li>
               <li>
-                Попросите клиента: «Найди NX-024 и покажи, в каких колонках она находится». Для своей
-                доски подставьте ключ существующей задачи.
+                <strong>Запустите клиент и проверьте связь</strong>
+                <Command text={launch} label="Копировать запуск" />
+                <p>
+                  {codex
+                    ? 'Внутри Codex введите команду:'
+                    : 'Разрешите сервер nexboard в Claude Code. Выйдите из клиента и в том же терминале выполните:'}
+                </p>
+                <Command text={check} label="Копировать проверку" />
+                <p className="mcpExpected">
+                  Ожидаемый результат:{' '}
+                  <code>{codex ? 'nexboard: connected (9 tools)' : 'Connected'}</code>
+                  {!codex && ' у сервера nexboard. Снова запустите claude в этом терминале.'}
+                </p>
+              </li>
+              <li>
+                <strong>Отправьте первый запрос в чат клиента</strong>
+                <Command
+                  text="Покажи названия доступных мне досок в NEXBOARD. Ничего не изменяй."
+                  label="Копировать запрос"
+                />
               </li>
             </ol>
+            <details>
+              <summary>Не удаётся подключиться?</summary>
+              <p>Выйдите из клиента. В том же терминале проверьте переменную без вывода токена:</p>
+              <Command text={shells[shell].check} label="Копировать проверку переменной" />
+              <p>
+                Если видите «Не задана», повторите шаг 2. В «Личных токенах» проверьте статус
+                «Активен» и дату окончания. Вместо отозванного или истёкшего токена создайте новый и
+                повторите ввод.
+              </p>
+              {codex ? (
+                <>
+                  <p>
+                    Фоновый сервер Codex, запущенный до ввода токена, мог не получить переменную.
+                    Проверьте, доступна ли команда в вашей версии:
+                  </p>
+                  <Command
+                    text="codex app-server daemon restart --help"
+                    label="Копировать справку"
+                  />
+                  <p>
+                    Если открылась справка по перезапуску, выполните команду ниже в том же
+                    терминале.{' '}
+                    <strong>
+                      Перезапуск может прервать активные задачи. Дождитесь их завершения.
+                    </strong>
+                  </p>
+                  <Command text="codex app-server daemon restart" label="Копировать перезапуск" />
+                </>
+              ) : (
+                <p>
+                  Убедитесь, что терминал открыт в папке с .mcp.json и сервер nexboard разрешён в
+                  проекте.
+                </p>
+              )}
+              <p>
+                Повторно запустите {client} из этого же терминала и повторите проверку из шага 3.
+              </p>
+            </details>
           </section>
         </div>
       </div>

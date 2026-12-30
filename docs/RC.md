@@ -21,7 +21,10 @@
 3. Проверьте список, календарь и Гант на неделе с 28 декабря 2026 года.
    В Engineering Backlog 350 карточек. На отдельной доске пригласите B,
    измените колонку и закройте доступ — B должен потерять доску без перезагрузки.
-4. В клиенте MCP запросите `search_tasks` для NX-024. После отзыва PAT повторите
+4. После [скрытого ввода PAT](../README.md#mcp--streamable-http) запустите клиент в том же терминале.
+   В Codex выполните `/mcp` → `nexboard: connected (9 tools)`, для Claude Code проверьте
+   `claude mcp list` → `Connected`. [Диагностика](../README.md#не-удаётся-подключиться).
+   Запросите `search_tasks` для NX-024. После отзыва PAT повторите
    запрос. Проверьте синхронизацию с Android и восстановление после потери сети.
 
 Импорт через HTTPS: 520 уникальных задач, 550 размещений, 434 пары дат, 4 сообщения.
@@ -71,6 +74,12 @@ docker tag postgres:17-alpine nexboard-rc-db:17-local
 ```bash
 docker pull cloudpub/cloudpub@sha256:2190215bb536692fde133e251f1799dd3788c34ad9f47fe97564d01ebca9fe31
 ```
+
+На действующем стенде после обновления «ИИ-агентов» в серверной копии
+`compose.tunnel.yaml` отдельно закреплён `web.image: nexboard-rc-web:agents-df2e2e85d972`.
+Не затирайте этот тег при синхронизации. API остаётся на `c2970e8`. Для отката
+верните вебу `nexboard-rc-web:c2970e8` и выполните
+`./deploy/nx --profile public up -d --no-deps --wait web`.
 
 Разместите `compose*.yaml`, `deploy/` и `scripts/` в `~/nexboard/release/`.
 Только для **нового** стенда, без существующего агента, секретов и базы:

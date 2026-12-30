@@ -32,9 +32,9 @@ test('ИИ-агенты: одноразовый секрет, безопасны
   const secret = await dialog.locator('code').innerText()
   expect(/^nb_[\w-]{43}$/.test(secret)).toBe(true)
   await button('Скопировать').click()
-  expect(await page.evaluate(async (s) => (await navigator.clipboard.readText()) === s, secret)).toBe(
-    true,
-  )
+  expect(
+    await page.evaluate(async (s) => (await navigator.clipboard.readText()) === s, secret),
+  ).toBe(true)
   await button('Готово').click()
   const clean = () =>
     page.evaluate(
@@ -73,4 +73,54 @@ test('ИИ-агенты: одноразовый секрет, безопасны
   await expect(page.getByText('Отозван', { exact: true })).toBeVisible()
   expect((await page.request.get('/api/v1/me', { headers })).status()).toBe(401)
   expect(await clean()).toBe(true)
+})
+
+test('MCP: команды оболочек, диагностика и копирование на узком экране', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/register')
+  await page.getByLabel('Почта', { exact: true }).fill(`${randomUUID()}@example.org`)
+  await page.getByLabel('Пароль', { exact: true }).fill(randomUUID())
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Зарегистрироваться').click()
+  await page.getByRole('link', { name: 'ИИ-агенты' }).click()
+  const copy = async (label: string) => {
+    const b = button(label)
+    await b.click()
+    await expect(b.locator('..').getByRole('status')).toHaveText('Скопировано')
+    return page.evaluate(() => navigator.clipboard.readText())
+  }
+  await expect(page.getByText('nexboard: connected (9 tools)')).toBeVisible()
+  await expect(page.locator('details')).not.toHaveAttribute('open', '')
+  expect(await copy('Копировать запуск')).toBe('codex')
+  expect(await copy('Копировать проверку')).toBe('/mcp')
+  expect(await copy('Копировать запрос')).toContain('Ничего не изменяй')
+  await page.getByText('Не удаётся подключиться?').click()
+  expect(await copy('Копировать справку')).toBe('codex app-server daemon restart --help')
+  expect(await copy('Копировать перезапуск')).toBe('codex app-server daemon restart')
+  await page.setViewportSize({ width: 320, height: 720 })
+  for (const [shell, input] of [
+    ['Bash', 'read -rs -p'],
+    ['Zsh', 'read -rs '],
+    ['PowerShell', '-AsSecureString'],
+  ]) {
+    await button(shell).click()
+    const cmd = await copy('Копировать команду ввода')
+    expect(cmd).toContain(input)
+    expect(cmd).toContain('NEXBOARD_PAT')
+    if (shell === 'Zsh') expect(cmd).not.toContain(' -p ')
+    const check = await copy('Копировать проверку переменной')
+    expect(check).toContain(shell === 'PowerShell' ? '$env:NEXBOARD_PAT' : '$NEXBOARD_PAT')
+    expect(check).not.toMatch(/(echo|Write-Host)\s+["']?\$/)
+  }
+  await button('Claude Code').click()
+  expect(await copy('Копировать запуск')).toBe('claude')
+  expect(await copy('Копировать проверку')).toBe('claude mcp list')
+  await expect(page.getByText(/daemon restart/)).toHaveCount(0)
+  await expect(button('PowerShell')).toHaveAttribute('aria-pressed', 'true')
+  expect(
+    await page.locator('.agentsScroll').evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true)
 })
