@@ -1,0 +1,81 @@
+# Third overlay after compose.yaml and compose.production.yaml. TLS ends at CloudPub.
+x-logs: &logs
+  driver: local
+  options: {max-size: "5m", max-file: "3"}
+
+x-app: &app
+  image: nexboard-rc-api:${NEXBOARD_RELEASE:?Set NEXBOARD_RELEASE}
+  build: !reset null
+  pull_policy: never
+  logging: *logs
+  networks: [private]
+  security_opt: [no-new-privileges:true]
+
+services:
+  db:
+    image: nexboard-rc-db:${NEXBOARD_PG_TAG:?Set NEXBOARD_PG_TAG}
+    pull_policy: never
+    networks: [private]
+    logging: *logs
+    mem_limit: 640m
+    cpus: 1.0
+    healthcheck:
+      interval: 15s
+      start_period: 30s
+      start_interval: 2s
+  migrate:
+    <<: *app
+    mem_limit: 320m
+  api:
+    <<: *app
+    mem_limit: 768m
+    cpus: 1.25
+    stop_grace_period: 25s
+    healthcheck:
+      interval: 15s
+      start_period: 30s
+      start_interval: 2s
+  web:
+    image: nexboard-rc-web:${NEXBOARD_RELEASE:?Set NEXBOARD_RELEASE}
+    build: !reset null
+    pull_policy: never
+    logging: *logs
+    networks: [private, edge]
+    mem_limit: 160m
+    security_opt: [no-new-privileges:true]
+    environment:
+      SITE_ADDRESS: ":80"
+      PUBLIC_HOST: ${PUBLIC_HOST:?Set PUBLIC_HOST}
+      TUNNEL_SUBNET: ${TUNNEL_SUBNET:-127.0.0.1/32}
+      GOMEMLIMIT: 100MiB
+    volumes:
+      - ./deploy/Caddyfile.tunnel:/etc/caddy/Caddyfile:ro
+    ports: !override
+      - "127.0.0.1:${LOCAL_PORT:-3000}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1/health/ready"]
+      interval: 15s
+      start_interval: 2s
+      start_period: 30s
+      timeout: 5s
+      retries: 5
+  tunnel:
+    profiles: [public]
+    image: cloudpub/cloudpub@sha256:2190215bb536692fde133e251f1799dd3788c34ad9f47fe97564d01ebca9fe31
+    pull_policy: never
+    networks: [edge]
+    logging: *logs
+    mem_limit: 160m
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    depends_on:
+      web: {condition: service_healthy}
+    volumes:
+      - cloudpub_state:/home/cloudpub
+    entrypoint: ["/clo", "-l", "warn"]
+    command: ["run"]
+networks:
+  private: {internal: true}
+  edge: {}
+volumes:
+  cloudpub_state:

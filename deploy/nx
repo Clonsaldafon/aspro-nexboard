@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+umask 077
+export COMPOSE_PROJECT_NAME=nexboardrc
+export NEXBOARD_DB_SECRET="$PWD/../secrets/db_password"
+export LOCAL_PORT="${LOCAL_PORT:-3000}"
+export TUNNEL_SUBNET
+TUNNEL_SUBNET=$(docker network inspect nexboardrc_edge --format '{{(index .IPAM.Config 0).Subnet}}' 2>/dev/null || true)
+export PUBLIC_HOST
+PUBLIC_HOST=$(cat ../secrets/host)
+[[ "$PUBLIC_HOST" =~ ^[a-z0-9][a-z0-9.-]+\.[a-z]+$ ]] || exit 1
+export PUBLIC_ORIGIN="https://$PUBLIC_HOST"
+export POSTGRES_DB=nexboard POSTGRES_USER=nexboard POSTGRES_PASSWORD=''
+export NEXBOARD_RELEASE="${NEXBOARD_RELEASE:-c2970e8}" NEXBOARD_PG_TAG="${NEXBOARD_PG_TAG:-17-ab20e934}"
+if [[ " $* " == *" up "* ]]; then
+  [[ $(stat -c %a ../secrets) == 700 && $(stat -c %a "$NEXBOARD_DB_SECRET") == 444 ]]
+  [[ $(wc -c < "$NEXBOARD_DB_SECRET") -ge 32 ]]
+  [[ $(awk '/MemAvailable:/ {print $2}' /proc/meminfo) -gt 1048576 ]] || {
+    echo "Less than 1 GiB available; check host resources." >&2; exit 1
+  }
+fi
+compose=(docker compose --env-file /dev/null -p nexboardrc -f compose.yaml
+  -f compose.production.yaml -f compose.tunnel.yaml)
+if [[ -z "$TUNNEL_SUBNET" && " $* " == *" up "* ]]; then
+  # Let Compose allocate and label the networks before configuring the proxy.
+  "${compose[@]}" create --no-recreate web
+  TUNNEL_SUBNET=$(docker network inspect nexboardrc_edge --format '{{(index .IPAM.Config 0).Subnet}}')
+  test -n "$TUNNEL_SUBNET"
+fi
+exec "${compose[@]}" "$@"

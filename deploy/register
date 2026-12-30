@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# One-time, independent CloudPub agent. No token in argv, Docker env or stdout.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+umask 077
+test "$(cat ../secrets/host)" = pending.invalid
+test -s ../secrets/cloudpub_token
+exec 9>../secrets/.register.lock
+flock -n 9 || exit 1
+python3 - <<'PY' | ./deploy/nx --profile public run --rm -T --no-deps --entrypoint sh tunnel -ec '
+  umask 077
+  cd /home/cloudpub
+  mkdir -p .config/cloudpub
+  if ! test -e .config/cloudpub/client.toml; then
+    cat > .config/cloudpub/new.toml
+    test -s .config/cloudpub/new.toml
+    mv .config/cloudpub/new.toml .config/cloudpub/client.toml
+  else
+    cat >/dev/null
+  fi
+  test -s .config/cloudpub/client.toml
+  if test ! -f .registration-attempted; then
+    touch .registration-attempted
+    /clo -l warn register -n NEXBOARD http web:80 >/dev/null
+  fi
+  /clo -l warn ls
+' 2>&1 | python3 -c '
+import re,sys
+text="\n".join(line for line in sys.stdin if re.search(r"\bNEXBOARD\b",line) and re.search(r"\bweb:80\b",line))
+names=set(re.findall(r"https://([a-z0-9-]+\.cloudpub\.ru)\b",text))
+if len(names)!=1:
+    print("Check CloudPub dashboard for NEXBOARD registration; no unambiguous URL.", file=sys.stderr)
+    sys.exit(1)
+print(names.pop())'
+import json, uuid, pathlib
+token = pathlib.Path("../secrets/cloudpub_token").read_text().strip()
+assert token and token.isascii() and token.isprintable()
+print(f'agent_id = "{uuid.uuid4()}"')
+print('server = "https://cloudpub.ru/"')
+print("token = " + json.dumps(token))
+print("""heartbeat_timeout = 40
+minimize_to_tray_on_close = true
+minimize_to_tray_on_start = false
+[transport]
+type = "websocket"
+[transport.tcp]
+[transport.tls]
+[transport.websocket]
+tls = true""")
+PY
