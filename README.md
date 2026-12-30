@@ -9,9 +9,20 @@
 [CloudPub, резервные копии, APK 1.0.2 и приёмка](docs/RC.md).
 Демоаккаунты передаются отдельно. Свою учётную запись можно зарегистрировать с нуля.
 
-**[Мобильный клиент и галерея Android](docs/mobile/README.md)** — React Native и Expo Router,
-тот же сервер. Сборка: `cd mobile && npm ci && npm run apk`. APK: `mobile/NEXBOARD.apk`
-(локальный артефакт вне Git). Для подключения к компьютеру: `adb reverse tcp:3000 tcp:3000`.
+**[Мобильный клиент и галерея Android](docs/mobile/README.md)** — React Native и Expo Router.
+Переданный отдельно `NEXBOARD-1.0.2-rc.apk` откройте на Android или установите
+через `adb install -r NEXBOARD-1.0.2-rc.apk`. Он подключается к публичному HTTPS без USB.
+Для самостоятельной сборки с [Android SDK и JDK](docs/mobile/README.md):
+
+```bash
+cd mobile
+npm ci
+EXPO_PUBLIC_API_URL=https://graciously-completed-crossbill.cloudpub.ru npm run apk
+adb install -r NEXBOARD.apk
+```
+
+Для локального сервера соберите без `EXPO_PUBLIC_API_URL` и выполните
+`adb reverse tcp:3000 tcp:3000`. APK не хранится в Git.
 
 ## Быстрый старт
 
@@ -190,12 +201,25 @@ bearer_token_env_var = "NEXBOARD_PAT"
 Streamable HTTP с Bearer из защищённого хранилища. Веб-ChatGPT и Claude с OAuth
 не поддерживаются. Для проверки попросите: «Найди NX-024 и покажи её колонки».
 
+**Что выбрать для проверки.** Для публичного стенда подставьте в конфиг выше
+`https://graciously-completed-crossbill.cloudpub.ru/mcp`. Проверены Codex CLI
+через `app-server` (поиск, создание, изменение и перемещение) и подключение
+Claude Code (`Connected`). Codex CLI — отдельный клиент OpenAI, не интерфейс
+ChatGPT. Прямое подключение веб-ChatGPT через OAuth здесь недоступно.
+
 Сервер использует официальный Python SDK `mcp==2.4.1` и тот же сервисный слой, что REST.
 Чтение: `get_current_user`, `list_boards`, `get_board` (структура без карточек),
 `search_tasks` (20 результатов по умолчанию, до 50, с `board_id` — размещение на этой доске),
 `get_task`. Запись: `create_task`, `update_task`, `move_task`, `add_task_to_board`.
 Публиковать на другой доске можно только свою задачу. Инструментов удаления,
 администрирования или управления токенами нет.
+
+## Известные ограничения
+
+- Один процесс API обслуживает SSE; горизонтальное масштабирование не проверялось.
+- Обсуждения доступны в приложении, но не через PAT или MCP.
+- Android APK подписан демонстрационным ключом. iOS не собиралась.
+- Публичный стенд зависит от CloudPub. Точная квота трафика не подтверждена.
 
 ## Демоимпорт через API
 

@@ -1,6 +1,12 @@
 .env
 .env.*
+*.env
 !.env.example
+delivery-*/
+ses_*.json
+*.apk
+*.jks
+*.keystore
 .local/
 .edithere/
 .worktrees/
