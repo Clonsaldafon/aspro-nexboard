@@ -48,7 +48,12 @@ def login(client, suffix):
 
 @contextmanager
 def personal_api(web):
-    token = request(web, "POST", "tokens", json={"name": "Импорт демоданных"})
+    name = "NEXBOARD: служебный импорт demo"
+    # Reserved name on dedicated demo accounts: recover after an interrupted import.
+    for previous in request(web, "GET", "tokens"):
+        if previous["name"] == name and not previous["revoked_at"]:
+            request(web, "DELETE", "tokens/" + previous["id"])
+    token = request(web, "POST", "tokens", json={"name": name})
     try:
         with httpx.Client(
             base_url=web.base_url,
@@ -165,6 +170,31 @@ def publish(api, board, tasks):
         version = result["layout_version"]
 
 
+def discussions(webs, boards, tasks):
+    task = request(webs["A"], "GET", "tasks/" + tasks["roadmap:24"]["id"])
+    threads = {
+        "roadmap": [
+            ("A", "Для первого релиза оставим вход по почте. Подтверждение адреса пока не нужно."),
+            ("B", "Согласовано. В критерии приёмки добавлю выход на одном устройстве без завершения остальных сессий."),
+        ],
+        "sprint": [
+            ("B", "Проверил вход в двух браузерах. Осталось проверить повторный вход на телефоне."),
+            ("A", "Возьму Android. После проверки перенесу карточку в «Проверка» только на доске спринта."),
+        ],
+    }
+    for group, messages in threads.items():
+        board = boards[group]
+        place = next(p for p in task["placements"] if p["board_id"] == board)
+        path = f"boards/{board}/placements/{place['id']}/comments"
+        for author, body in messages:
+            web = webs[author]
+            if not any(c["can_edit"] and c["body"] == body for c in request(web, "GET", path)):
+                request(web, "POST", path, json={"body": body})
+        actual = request(webs["B"], "GET", path)
+        require(all(any(c["body"] == body for c in actual) for _, body in messages),
+                "Не совпала история обсуждения: " + group)
+
+
 def verify(apis, boards, tasks):
     ids = {t["id"] for t in tasks.values()}
     require(
@@ -270,6 +300,7 @@ def main():
         publish(
             apis["A"], request(apis["A"], "GET", "boards/" + boards["sprint"]), tasks
         )
+        discussions(webs, boards, tasks)
         verify(apis, boards, tasks)
     print("Токены импорта отозваны.")
 

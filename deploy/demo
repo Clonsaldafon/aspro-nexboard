@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+umask 077
+export PUBLIC_ORIGIN="https://$(cat ../secrets/host)"
+[[ "$PUBLIC_ORIGIN" == https://*.cloudpub.ru ]]
+mkdir -p ../demo
+exec 9>../demo/.lock
+flock -n 9 || exit 1
+if [[ ! -e ../secrets/demo ]]; then
+  test ! -e ../demo/manifest.json
+  (
+    set -C
+    for who in A B; do
+      printf 'DEMO_EMAIL_%s=demo-%s-%s@example.org\n' "$who" "${who,,}" "$(openssl rand -hex 4)"
+      printf 'DEMO_PASSWORD_%s=%s\n' "$who" "$(openssl rand -hex 16)"
+    done > ../secrets/demo
+  )
+fi
+# Only the public HTTPS endpoint is used, not the Compose network or database.
+docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
+  --user "$(id -u):$(id -g)" -e PUBLIC_ORIGIN -e DEMO_MANIFEST=/state/manifest.json \
+  -v "$PWD/../secrets/demo:/run/demo:ro" -v "$PWD/../demo:/state" \
+  -v "$PWD/scripts:/scripts:ro" "$(./deploy/nx images -q api | head -1)" \
+  sh -ec 'umask 077; set -a; . /run/demo; exec python /scripts/import_demo.py'

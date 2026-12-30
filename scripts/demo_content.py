@@ -1,5 +1,7 @@
 """Детерминированный контент для демонстрационных данных NEXBOARD."""
 
+from datetime import date, timedelta
+
 _ACTIONS = (
     "Проверить",
     "Настроить",
@@ -100,6 +102,8 @@ def task_fields(group: str, i: int) -> dict[str, str]:
         return {
             "title": "Реализовать авторизацию",
             "description": "Настроить вход, роли и безопасное хранение сессии.",
+            "start_date": "2026-12-27",
+            "due_date": "2027-01-03",
             "priority": "normal",
         }
 
@@ -109,6 +113,10 @@ def task_fields(group: str, i: int) -> dict[str, str]:
         "description": _DESCRIPTIONS[(offset + i) % len(_DESCRIPTIONS)],
         "priority": ("low", "normal", "high")[(offset + i) % 3],
     }
-    if (offset + i) % 7 == 0:
-        fields["due_date"] = f"2027-01-{(offset + i) % 28 + 1:02d}"
+    # Keep part of the backlog unscheduled. Anchor the rest to the demo week.
+    n = offset + i
+    if n % 6:
+        start = date(2026, 12, 20) + timedelta(days=(n * 7) % 23)
+        fields["start_date"] = start.isoformat()
+        fields["due_date"] = (start + timedelta(days=1 + n % 8)).isoformat()
     return fields
