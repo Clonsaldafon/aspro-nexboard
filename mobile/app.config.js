@@ -4,14 +4,14 @@ module.exports = {
   name: 'NEXBOARD',
   slug: 'nexboard',
   scheme: 'nexboard',
-  version: '1.0.1',
+  version: '1.0.2',
   icon: './icon.png',
   userInterfaceStyle: 'light',
   extra: { server },
   ios: { bundleIdentifier: 'app.nexboard.mobile', supportsTablet: true },
   android: {
     package: 'app.nexboard.mobile',
-    versionCode: 2,
+    versionCode: 3,
     softwareKeyboardLayoutMode: 'resize',
     allowBackup: false,
     blockedPermissions: [
